@@ -9,5 +9,5 @@ PGDATA = "{{config_root}}/tmp/postgres"
 run = "pg_ctl -l {{config_root}}/tmp/postgres.log start"
 
 [tasks."db:stop"]
-run = "pg_ctl stop"
+run = "{{config_root}}/bin/db-cleanup; pg_ctl stop"
 

@@ -1,0 +1,116 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project state
+
+Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). There are no domain models, controllers, or routes yet beyond the `/up` health check.
+
+## Stack
+
+- PostgreSQL 18 via `pg`. Production uses four databases (primary, cache, queue, cable), with their schemas in `db/cache_schema.rb`, `db/queue_schema.rb` and `db/cable_schema.rb`.
+- Solid Cache, Solid Queue and Solid Cable, all database-backed. There is no Redis.
+- Hotwire (Turbo + Stimulus) through importmap, so there is no Node or JS bundler. Pin JS packages with `bin/importmap pin <pkg>`.
+- Tailwind via `tailwindcss-rails` (sources in `app/assets/tailwind`, output in `app/assets/builds`). Assets are served by Propshaft.
+- Tests are always written with Minitest (Rails' default test framework) and fixtures, never RSpec or any other framework. See `test/CLAUDE.md` for test conventions.
+
+## Workflow: worktree → PR → link
+
+Every piece of work goes through a pull request that the user reviews and merges. Never commit directly to `main`, and never merge a PR yourself.
+
+1. **Work in a git worktree, not the main checkout.** Use the EnterWorktree tool if you have it. Otherwise run `git worktree add .claude/worktrees/<branch> -b <branch> main`. Name branches `issue-<number>-<short-slug>` when there's a GitHub issue, and `<short-slug>` otherwise.
+2. **Database in a worktree:** don't run `bin/dev` or `initdb` there, because it would create a second Postgres cluster on the same port. The worktree connects to the Postgres already running from the main checkout. If it isn't running, start it from the main checkout with `mise run db:start`. The worktree gets its own databases automatically (`lantern_development_<hash>`, `lantern_test_<hash>`, see `lib/database/suffix.rb`). Run `bin/rails db:prepare` once in a new worktree to create them.
+3. **Finish the work**, including the checks in "Before you call work done or commit" and the doc updates in "Keeping docs current".
+4. **Push the branch and open a PR** with `gh pr create`. The description must include:
+   - **Summary:** what changed and why.
+   - **Assumptions and options:** every decision you made on the user's behalf (see below), what you chose, and the alternatives they can ask for instead.
+   - **Verification:** which checks you ran and their results.
+   - **Docs:** which docs you updated, or that none needed it.
+5. **End by giving the user the PR URL.**
+
+### Responding to PR review comments
+
+Read every comment with `gh pr view <n> --comments` and the inline ones with `gh api repos/{owner}/{repo}/pulls/<n>/comments`. Make the changes in the PR's worktree and run the checks again. Push to the same branch, and update the PR description if its summary or assumptions changed. Then reply on the PR to each comment you acted on: an inline comment gets a reply in its thread (`gh api repos/{owner}/{repo}/pulls/<n>/comments/<id>/replies -f body=...`), and a general comment gets `gh pr comment <n> --body ...`. Each reply says what you changed, the commit, any assumptions, and the user's options. Also tell the user in the conversation, with the PR URL.
+
+### Ask as few questions as possible
+
+Don't stop to ask about anything you can reasonably decide yourself, such as naming, structure, small UX details, or which of two workable approaches to use. Make the call, keep going, and record it under "Assumptions and options" in the PR so the user can redirect it in review.
+
+Only ask before proceeding when a wrong guess would be expensive or hard to undo: deleting or migrating existing data, adding a dependency (see below), changing money calculations in a way that alters existing totals, or a requirement that is ambiguous enough that either reading means a different feature. When you do ask, use the AskUserQuestion tool and put all your questions in one call.
+
+## Where code goes: domain in `app/`, infrastructure in `lib/`
+
+- Domain code (budgets, transactions, anything the user sees as a feature) goes in `app/` and follows normal Rails conventions.
+- Infrastructure code (database setup, environment detection, plumbing for outside services, dev and ops helpers) always goes in `lib/<area>/<name>.rb`, namespaced under `Lantern`. Use nested `module` and `class` blocks, not the compact `Lantern::Database::Suffix` form:
+
+  ```ruby
+  # lib/database/suffix.rb
+  module Lantern
+    module Database
+      class Suffix
+  ```
+
+- `lib/` is the root of the `Lantern` namespace (`config/application.rb`), so don't create a `lib/lantern/` directory. See `lib/CLAUDE.md` for details.
+
+## Dependencies: write it yourself first
+
+Default to writing the code yourself with Ruby, Rails, and the gems already in the `Gemfile`. Don't add a gem, JS package (`bin/importmap pin`), or other dependency, and don't recommend one, unless the user asks for it or you've asked and gotten permission first. When you ask, say what the dependency would replace and roughly how much code it saves.
+
+## Commands
+
+```sh
+bin/setup                 # install gems, db:prepare, then start bin/dev (--skip-server to skip, --reset to reset the db)
+bin/dev                   # foreman with Procfile.dev: rails server, tailwindcss:watch, and a local Postgres
+bin/ci                    # local CI pipeline (config/ci.rb): setup, rubocop, audits, brakeman, tests, seeds; no system tests
+
+bin/rails test                                   # unit/integration tests (excludes system tests)
+bin/rails test test/models/foo_test.rb           # one file
+bin/rails test test/models/foo_test.rb:12        # one test, by line number
+bin/rails test:system                            # system tests (headless Chrome)
+
+bin/rubocop               # lint (rubocop-rails-omakase; -a to autocorrect)
+bin/brakeman --no-pager   # security static analysis
+bin/bundler-audit         # gem CVE audit
+bin/importmap audit       # JS dependency audit
+```
+
+## Local database
+
+Ruby and Postgres are managed by mise (`mise.toml`), which also sets `PGDATA=tmp/postgres`. Postgres runs from `tmp/postgres` with trust auth for `$USER`. Start it with `bin/dev`, or on its own with `mise run db:start` (stop it with `mise run db:stop`). Every test and `bin/rails db:*` command needs it running. Check with `pgrep -fl "postgres -D"`.
+
+- **Per-checkout database names:** set in `lib/database/suffix.rb` (`Lantern::Database::Suffix`). The main checkout uses `lantern_development`/`lantern_test`. A git worktree appends `_` plus the first 8 hex characters of the SHA-256 of its directory name (e.g. `lantern_test_3f2a9c1e`). `LANTERN_DB_SUFFIX` replaces the directory name as the value that gets hashed, and setting it empty turns the suffix off. To see which database a checkout uses, run `bin/rails runner 'puts ActiveRecord::Base.connection_db_config.database'`.
+- **Cleanup:** stopping Postgres (Ctrl-C on `bin/dev`, via `bin/db-server`, or `mise run db:stop`) runs `bin/db-cleanup`. It drops every `lantern_development_*`, `lantern_test_*` and `lantern_test-<n>` database that has no open connections, and keeps the two default databases.
+
+## Before you call work done or commit
+
+Run each of these and confirm it passes. Don't commit if any of them fails, and report the failure output instead of describing the work as finished.
+
+1. `bin/rubocop`: no offenses.
+2. `bin/rails test`: 0 failures, 0 errors.
+3. `bin/rails test:system`, if the change touches anything a user sees (views, layouts, Stimulus controllers, Tailwind/CSS, routes, or controller responses).
+4. `bin/brakeman --no-pager` and `bin/bundler-audit`, if the change touches controllers, params handling, SQL, or the Gemfile.
+
+`bin/ci` runs 1, 2 and 4 together but leaves out 3.
+
+## Keeping docs current
+
+When a change is material, update every affected doc in the same commit as the code. Material means a new model or domain concept, a new service or dependency, a new or changed command or setup step, a new convention, or a change to how something already documented works.
+
+Before committing a material change, check each of these and update the ones it affects:
+
+- `README.md`: for a new human developer. Covers what the app does, how to set it up, run it, and test it.
+- Root `CLAUDE.md`: commands, repo-wide conventions, and anything non-obvious that you would otherwise have to rediscover by reading several files.
+- Nested `CLAUDE.md` files (e.g. `test/CLAUDE.md`) in the directories you changed.
+- Files in `docs/` that describe the area you changed.
+- Code comments that describe the behavior you changed.
+
+Keep them all accurate. Delete statements that are no longer true instead of adding to them. In your summary of the work, say which docs you updated, or that none needed it.
+
+## Where Claude guidance lives
+
+- This root `CLAUDE.md` is always loaded, so keep it short. Only put things here that apply to the whole repo.
+- A `CLAUDE.md` inside a code directory (e.g. `test/CLAUDE.md`, later `app/models/CLAUDE.md`) loads automatically when you work with files in that directory. Put area-specific conventions there, next to the code. Create one when an area builds up conventions that aren't obvious from the code, not before.
+- `docs/` is for longer reference material that both humans and Claude read, such as a domain model overview or architecture decisions. Point to it from a CLAUDE.md by its plain path (`see docs/domain.md`), not an `@` import, so it is read only when relevant rather than on every session.
+- `.claude/` holds Claude Code config (settings, skills). Don't use it for project knowledge.
+
+Write every CLAUDE.md as direct, specific instructions with exact commands and paths, so smaller models can follow them without inferring anything.
