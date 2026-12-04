@@ -19,15 +19,26 @@ Lantern is a personal budgeting tool for tracking spending and planning a budget
 
 Every piece of work goes through a pull request that the user reviews and merges. Never commit directly to `main`, and never merge a PR yourself.
 
-1. **Work in a git worktree, not the main checkout.** Use the EnterWorktree tool if you have it. Otherwise run `git worktree add .claude/worktrees/<branch> -b <branch> main`. Name branches `issue-<number>-<short-slug>` when there's a GitHub issue, and `<short-slug>` otherwise.
+1. **Work in a git worktree, not the main checkout.** Use the EnterWorktree tool if you have it. Otherwise run `git worktree add .claude/worktrees/<branch> -b <branch> <base>`, where `<base>` is `main`, or the parent PR's branch when stacking (see "Prefer PR stacks"). Name branches `issue-<number>-<short-slug>` when there's a GitHub issue, and `<short-slug>` otherwise.
 2. **Database in a worktree:** don't run `bin/dev` or `initdb` there, because it would create a second Postgres cluster on the same port. The worktree connects to the Postgres already running from the main checkout. If it isn't running, start it from the main checkout with `mise run db:start`. The worktree gets its own databases automatically (`lantern_development_<hash>`, `lantern_test_<hash>`, see `lib/database/suffix.rb`). Run `bin/rails db:prepare` once in a new worktree to create them.
 3. **Finish the work**, including the checks in "Before you call work done or commit" and the doc updates in "Keeping docs current".
-4. **Push the branch and open a PR** with `gh pr create`. The description must include:
+4. **Push the branch and open a PR** with `gh pr create --base <base>`. The description must include:
    - **Summary:** what changed and why.
    - **Assumptions and options:** every decision you made on the user's behalf (see below), what you chose, and the alternatives they can ask for instead.
    - **Verification:** which checks you ran and their results.
    - **Docs:** which docs you updated, or that none needed it.
 5. **End by giving the user the PR URL.**
+
+### Prefer PR stacks
+
+Keep every PR small enough to review in a few minutes: one concern per PR. When a task has more than one concern (a fix plus a follow-up feature, a refactor plus the change that needs it, a code change plus an unrelated docs change), split it into a stack of PRs instead of one large PR.
+
+- **Build the stack:** branch each PR from the one below it (`git worktree add .claude/worktrees/<child> -b <child> <parent-branch>`) and open it with `gh pr create --base <parent-branch>`, so its diff shows only its own change. The bottom PR targets `main`.
+- **Say it's stacked:** start the description with `> **Stacked on #<parent>.** Review and merge #<parent> first.` In your final message, list every PR URL in merge order, bottom first.
+- **Keep each PR passing on its own:** run the checks in "Before you call work done or commit" in every branch of the stack, not only the top one.
+- **Don't rewrite pushed branches.** Never force-push or rebase a branch that's already pushed. To bring in changes from `main` or a parent branch, merge it in (`git merge <parent-branch>`) and push normally. Rebase only a branch that hasn't been pushed yet.
+- **After a parent merges:** GitHub retargets the child PR to `main` if the parent's branch was deleted on merge. If it wasn't, run `gh pr edit <child> --base main`. Then merge `main` into the child branch if it conflicts.
+- A single small change doesn't need a stack. Open one PR against `main`.
 
 ### Responding to PR review comments
 

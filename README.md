@@ -65,7 +65,7 @@ Postgres must be running for any of the test commands.
 - **Infrastructure code lives in `lib/`** and is namespaced under `Lantern`: `lib/database/suffix.rb` defines `Lantern::Database::Suffix`. Domain code stays in `app/`.
 - **Rails generators don't create helper files** (`config/initializers/generators.rb`).
 - **Before committing,** `bin/rubocop` and `bin/rails test` must pass, plus `bin/rails test:system` for any UI change.
-- **All changes go through pull requests** against `main`, made from a branch, usually in a git worktree. The maintainer reviews and merges.
+- **All changes go through pull requests**, made from a branch, usually in a git worktree. The maintainer reviews and merges. Keep each PR to one concern: work with several parts goes up as a stack of small PRs, each one targeting the branch of the PR below it, with the bottom one targeting `main`.
 - **Keep docs current.** Material changes update this README and the relevant `CLAUDE.md` files in the same commit.
 
 ## CI
