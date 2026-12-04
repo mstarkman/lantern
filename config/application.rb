@@ -11,10 +11,13 @@ module Lantern
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
 
-    # Please, add to the `ignore` list any other `lib` subdirectories that do
-    # not contain `.rb` files, or that should not be reloaded or eager loaded.
-    # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    # lib/ holds infrastructure code, all under the Lantern namespace:
+    # lib/database/suffix.rb defines Lantern::Database::Suffix. This replaces
+    # `config.autoload_lib`, which would expect a top-level Database::Suffix.
+    # Add to the ignore list any lib subdirectory that doesn't contain .rb
+    # files, or that shouldn't be reloaded or eager loaded.
+    Rails.autoloaders.main.push_dir(root.join("lib"), namespace: Lantern)
+    Rails.autoloaders.main.ignore(*%w[assets tasks].map { |dir| root.join("lib", dir) })
 
     # Configuration for the application, engines, and railties goes here.
     #
