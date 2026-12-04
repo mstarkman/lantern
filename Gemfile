@@ -38,6 +38,9 @@ gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 gem "image_processing", "~> 2.0", ">= 2.0.3"
+# libvips binding used by image_processing. vips is the only image backend; don't add mini_magick.
+# Loaded at boot, so every environment that boots Rails (including each CI job) needs libvips.
+gem "ruby-vips", "~> 2.2"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
