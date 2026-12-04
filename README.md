@@ -19,7 +19,7 @@ It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, an
 
 - [mise](https://mise.jdx.dev), which installs the Ruby and Postgres versions pinned in `mise.toml`. Run `mise install` in the repo.
 - Google Chrome, for system tests.
-- libvips, for Active Storage image variants (`brew install vips` on macOS).
+- libvips, for Active Storage image variants. `bin/setup` checks for it and runs `brew install vips` on macOS if it's missing. On Linux, install it yourself (`sudo apt-get install libvips`).
 
 ## Getting started
 
