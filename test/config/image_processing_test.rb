@@ -1,4 +1,5 @@
 require "test_helper"
+require "vips"
 
 # Fails fast if libvips or ruby-vips is missing from an environment, instead of
 # the first image upload failing in production.
