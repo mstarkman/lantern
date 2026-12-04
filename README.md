@@ -62,6 +62,7 @@ Postgres must be running for any of the test commands.
 
 - **Tests use Minitest and fixtures only.** No RSpec, FactoryBot, Mocha, WebMock or other test gems. Minitest 6 no longer includes `Minitest::Mock` or `stub`, so `test/CLAUDE.md` describes how to fake dependencies without them.
 - **New dependencies need approval.** Write the code yourself using Rails and the gems already in the `Gemfile`, and get the maintainer's sign-off before adding a gem or importmap package.
+- **Infrastructure code lives in `lib/`** and is namespaced under `Lantern`: `lib/database/suffix.rb` defines `Lantern::Database::Suffix`. Domain code stays in `app/`.
 - **Rails generators don't create helper files** (`config/initializers/generators.rb`).
 - **Before committing,** `bin/rubocop` and `bin/rails test` must pass, plus `bin/rails test:system` for any UI change.
 - **All changes go through pull requests** against `main`, made from a branch, usually in a git worktree. The maintainer reviews and merges.
