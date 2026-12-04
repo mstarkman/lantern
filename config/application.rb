@@ -19,6 +19,11 @@ module Lantern
     Rails.autoloaders.main.push_dir(root.join("lib"), namespace: Lantern)
     Rails.autoloaders.main.ignore(*%w[assets tasks].map { |dir| root.join("lib", dir) })
 
+    # Process Active Storage image variants with libvips. This matches the
+    # load_defaults value, but is set explicitly so it stays put. libvips is
+    # installed by the Dockerfile, CI, and `brew install vips` locally.
+    config.active_storage.variant_processor = :vips
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files
