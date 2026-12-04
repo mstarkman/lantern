@@ -15,6 +15,17 @@ FileUtils.chdir APP_ROOT do
   puts "== Installing dependencies =="
   system("bundle check") || system!("bundle install")
 
+  # libvips is the only image backend (see CLAUDE.md). ruby-vips loads it at
+  # require time, so this fails if the system library is missing.
+  puts "\n== Checking libvips =="
+  vips_loads = -> { system("bundle exec ruby -e 'require \"vips\"'", out: File::NULL, err: File::NULL) }
+  unless vips_loads.call
+    if RUBY_PLATFORM.include?("darwin") && system("command -v brew", out: File::NULL)
+      system! "brew install vips"
+    end
+    abort "libvips is missing. Install it (macOS: `brew install vips`, Debian/Ubuntu: `sudo apt-get install libvips`) and run bin/setup again." unless vips_loads.call
+  end
+
   # puts "\n== Copying sample files =="
   # unless File.exist?("config/database.yml")
   #   FileUtils.cp "config/database.yml.sample", "config/database.yml"
