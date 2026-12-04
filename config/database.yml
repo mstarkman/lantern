@@ -19,10 +19,13 @@ default: &default
   # https://guides.rubyonrails.org/configuring.html#database-pooling
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
 
+# Git worktrees get their own development and test databases on the shared
+# local server, e.g. lantern_test_my_branch. See config/database_suffix.rb.
+<% require Rails.root.join("config/database_suffix").to_s %>
 
 development:
   <<: *default
-  database: lantern_development
+  database: lantern_development<%= DatabaseSuffix.for(root: Rails.root.to_s) %>
 
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.
@@ -56,7 +59,7 @@ development:
 # Do not set this db to the same as development or production.
 test:
   <<: *default
-  database: lantern_test
+  database: lantern_test<%= DatabaseSuffix.for(root: Rails.root.to_s) %>
 
 # As with config/credentials.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is

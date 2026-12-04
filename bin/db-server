@@ -1,0 +1,23 @@
+#!/usr/bin/env sh
+# Runs the local Postgres server for bin/dev (see Procfile.dev). On shutdown it
+# runs bin/db-cleanup to drop worktree and parallel-test databases, then stops
+# Postgres.
+#
+# Postgres runs in its own process group. Ctrl-C and foreman both signal the
+# whole foreman process group, and Postgres refuses new connections as soon as
+# it is signalled, so it has to be shielded until the cleanup has connected.
+data_dir="${PGDATA:-tmp/postgres}"
+
+ruby -e 'Process.setpgrp; exec(*ARGV)' postgres -D "$data_dir" &
+pid=$!
+
+shutdown() {
+  trap '' INT TERM
+  bin/db-cleanup
+  pg_ctl -D "$data_dir" -m fast -w stop >/dev/null
+  wait "$pid"
+  exit 0
+}
+trap shutdown INT TERM
+
+wait "$pid"

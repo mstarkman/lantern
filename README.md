@@ -36,9 +36,15 @@ The app runs at http://localhost:3000. Once you've run setup, use `bin/dev` to s
 
 - `web`: the Rails server
 - `css`: Tailwind in watch mode
-- `db`: a local Postgres server whose data lives in `tmp/postgres` (created automatically on first run)
+- `db`: a local Postgres server (`bin/db-server`) whose data lives in `tmp/postgres` (created automatically on first run)
 
 The database lives inside the project, so you don't need a system-wide Postgres service. To run Postgres without the rest of the app, for example to run tests, use `mise run db:start` and `mise run db:stop`.
+
+### Git worktrees and databases
+
+Git worktrees share the Postgres server from the main checkout, but each one gets its own databases, named after the worktree directory, e.g. `lantern_test_issue_12_budgets`. Run `bin/rails db:prepare` once in a new worktree. To pick the suffix yourself, set `LANTERN_DB_SUFFIX`. Setting it to an empty string uses the default names.
+
+Stopping Postgres, either with Ctrl-C on `bin/dev` or with `mise run db:stop`, runs `bin/db-cleanup`. It drops those extra worktree and parallel-test databases and keeps `lantern_development` and `lantern_test`. Databases that are still in use are skipped.
 
 ## Running tests and checks
 
