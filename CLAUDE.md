@@ -64,7 +64,7 @@ bin/importmap audit       # JS dependency audit
 
 Ruby and Postgres are managed by mise (`mise.toml`), which also sets `PGDATA=tmp/postgres`. Postgres runs from `tmp/postgres` with trust auth for `$USER`. Start it with `bin/dev`, or on its own with `mise run db:start` (stop it with `mise run db:stop`). Every test and `bin/rails db:*` command needs it running. Check with `pgrep -fl "postgres -D"`.
 
-- **Per-checkout database names:** set in `config/database_suffix.rb`. The main checkout uses `lantern_development`/`lantern_test`. A git worktree appends `_<worktree dir>`. `LANTERN_DB_SUFFIX` overrides the suffix, and setting it empty turns it off.
+- **Per-checkout database names:** set in `config/database_suffix.rb`. The main checkout uses `lantern_development`/`lantern_test`. A git worktree appends `_<worktree dir>`. Names longer than 36 characters keep the first 27 plus an 8-character hash of the full name, which keeps them under Postgres' 63-byte limit and avoids collisions. `LANTERN_DB_SUFFIX` overrides the suffix, and setting it empty turns it off.
 - **Cleanup:** stopping Postgres (Ctrl-C on `bin/dev`, via `bin/db-server`, or `mise run db:stop`) runs `bin/db-cleanup`. It drops every `lantern_development_*`, `lantern_test_*` and `lantern_test-<n>` database that has no open connections, and keeps the two default databases.
 
 ## Before you call work done or commit
