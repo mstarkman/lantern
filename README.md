@@ -42,7 +42,7 @@ The database lives inside the project, so you don't need a system-wide Postgres 
 
 ### Git worktrees and databases
 
-Git worktrees share the Postgres server from the main checkout, but each one gets its own databases, named after the worktree directory, e.g. `lantern_test_issue_12_budgets`. Long directory names are shortened to a readable prefix plus a short hash, so they fit Postgres' name limit without two worktrees ending up with the same name. Run `bin/rails db:prepare` once in a new worktree. To pick the suffix yourself, set `LANTERN_DB_SUFFIX`. Setting it to an empty string uses the default names.
+Git worktrees share the Postgres server from the main checkout, but each one gets its own databases, whose names end in a short hash of the worktree directory name, e.g. `lantern_test_3f2a9c1e`. The hash keeps every name the same length, well within Postgres' name limit, and the same worktree always gets the same databases. Run `bin/rails db:prepare` once in a new worktree. To see which database a checkout uses, run `bin/rails runner 'puts ActiveRecord::Base.connection_db_config.database'`. To hash a value of your choosing instead of the directory name, set `LANTERN_DB_SUFFIX`. Setting it to an empty string uses the default names.
 
 Stopping Postgres, either with Ctrl-C on `bin/dev` or with `mise run db:stop`, runs `bin/db-cleanup`. It drops those extra worktree and parallel-test databases and keeps `lantern_development` and `lantern_test`. Databases that are still in use are skipped.
 

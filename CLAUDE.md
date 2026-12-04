@@ -19,7 +19,7 @@ Lantern is a personal budgeting tool for tracking spending and planning a budget
 Every piece of work goes through a pull request that the user reviews and merges. Never commit directly to `main`, and never merge a PR yourself.
 
 1. **Work in a git worktree, not the main checkout.** Use the EnterWorktree tool if you have it. Otherwise run `git worktree add .claude/worktrees/<branch> -b <branch> main`. Name branches `issue-<number>-<short-slug>` when there's a GitHub issue, and `<short-slug>` otherwise.
-2. **Database in a worktree:** don't run `bin/dev` or `initdb` there, because it would create a second Postgres cluster on the same port. The worktree connects to the Postgres already running from the main checkout. If it isn't running, start it from the main checkout with `mise run db:start`. The worktree gets its own databases automatically (`lantern_development_<dir>`, `lantern_test_<dir>`, see `config/database_suffix.rb`). Run `bin/rails db:prepare` once in a new worktree to create them.
+2. **Database in a worktree:** don't run `bin/dev` or `initdb` there, because it would create a second Postgres cluster on the same port. The worktree connects to the Postgres already running from the main checkout. If it isn't running, start it from the main checkout with `mise run db:start`. The worktree gets its own databases automatically (`lantern_development_<hash>`, `lantern_test_<hash>`, see `config/database_suffix.rb`). Run `bin/rails db:prepare` once in a new worktree to create them.
 3. **Finish the work**, including the checks in "Before you call work done or commit" and the doc updates in "Keeping docs current".
 4. **Push the branch and open a PR** with `gh pr create`. The description must include:
    - **Summary:** what changed and why.
@@ -64,7 +64,7 @@ bin/importmap audit       # JS dependency audit
 
 Ruby and Postgres are managed by mise (`mise.toml`), which also sets `PGDATA=tmp/postgres`. Postgres runs from `tmp/postgres` with trust auth for `$USER`. Start it with `bin/dev`, or on its own with `mise run db:start` (stop it with `mise run db:stop`). Every test and `bin/rails db:*` command needs it running. Check with `pgrep -fl "postgres -D"`.
 
-- **Per-checkout database names:** set in `config/database_suffix.rb`. The main checkout uses `lantern_development`/`lantern_test`. A git worktree appends `_<worktree dir>`. Names longer than 36 characters keep the first 27 plus an 8-character hash of the full name, which keeps them under Postgres' 63-byte limit and avoids collisions. `LANTERN_DB_SUFFIX` overrides the suffix, and setting it empty turns it off.
+- **Per-checkout database names:** set in `config/database_suffix.rb`. The main checkout uses `lantern_development`/`lantern_test`. A git worktree appends `_` plus the first 8 hex characters of the SHA-256 of its directory name (e.g. `lantern_test_3f2a9c1e`). `LANTERN_DB_SUFFIX` replaces the directory name as the value that gets hashed, and setting it empty turns the suffix off. To see which database a checkout uses, run `bin/rails runner 'puts ActiveRecord::Base.connection_db_config.database'`.
 - **Cleanup:** stopping Postgres (Ctrl-C on `bin/dev`, via `bin/db-server`, or `mise run db:stop`) runs `bin/db-cleanup`. It drops every `lantern_development_*`, `lantern_test_*` and `lantern_test-<n>` database that has no open connections, and keeps the two default databases.
 
 ## Before you call work done or commit
