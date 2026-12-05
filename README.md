@@ -45,14 +45,14 @@ The database lives inside the project, so you don't need a system-wide Postgres 
 
 Git worktrees share the Postgres server from the main checkout, but each one gets its own databases, whose names end in a short hash of the worktree directory name, e.g. `lantern_test_3f2a9c1e`. The hash keeps every name the same length, well within Postgres' name limit, and the same worktree always gets the same databases. Run `bin/rails db:prepare` once in a new worktree. To see which database a checkout uses, run `bin/rails runner 'puts ActiveRecord::Base.connection_db_config.database'`. To hash a value of your choosing instead of the directory name, set `LANTERN_DB_SUFFIX`. Setting it to an empty string uses the default names.
 
-Run `bin/dev` in any checkout, the main one or a worktree. Its first run in a checkout writes a `.env` file there (gitignored) with that checkout's settings:
+Run `bin/dev` in any checkout, the main one or a worktree. Each checkout has a `.env` file (gitignored) with its settings, written by `bin/setup-env` (which `bin/dev` and `bin/setup` run for you; run it yourself right after `git worktree add` so mise picks up the settings straight away):
 
 ```sh
 PORT=3451                                       # 3000 in the main checkout; 3001-3999 in a worktree, from its directory name
 PGDATA=/path/to/lantern/tmp/postgres            # always the main checkout's cluster, shared by every checkout
 ```
 
-Edit `.env` to change them, or delete it to have `bin/dev` write it again. foreman passes it to every process, and `mise.toml` loads it too, so `mise run db:start` and `mise run db:stop` act on the shared server from any checkout.
+Edit `.env` to change them, or delete it and run `bin/setup-env` to write it again. foreman passes it to every process, and `mise.toml` loads it too, so `mise run db:start` and `mise run db:stop` act on the shared server from any checkout.
 
 On each run, `bin/dev`:
 

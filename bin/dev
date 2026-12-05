@@ -3,15 +3,9 @@
 # server, Tailwind in watch mode, and the local Postgres server. Run it in the
 # main checkout or in any git worktree; each gets its own settings.
 #
-# Settings live in .env in the checkout's root (gitignored). The first run
-# writes it:
-#   PORT    3000 in the main checkout; 3001-3999 in a worktree, from a hash
-#           of its directory name (lib/dev/port.rb).
-#   PGDATA  the main checkout's tmp/postgres, so every checkout shares one
-#           Postgres server. Each checkout still gets its own databases
-#           (lib/database/suffix.rb).
-# Edit .env to change them; delete it to have it written again. foreman and
-# mise (mise.toml) both load it.
+# Settings (PORT, PGDATA) live in .env in the checkout's root, written by
+# bin/setup-env if it's missing; see that script. Every checkout shares one
+# Postgres server but still gets its own databases (lib/database/suffix.rb).
 #
 # Postgres: if the server for PGDATA is already running, bin/dev uses it. If
 # not, the checkout that owns PGDATA runs it as foreman's `db` process
@@ -27,17 +21,7 @@ if ! gem list foreman -i --silent; then
   gem install foreman
 fi
 
-if [ ! -f .env ]; then
-  main_root="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
-  port="$(ruby -r "$root/lib/dev/port" -e 'puts Lantern::Dev::Port.for(root: ARGV[0])' "$root")"
-  cat > .env <<EOF
-# Written by bin/dev for this checkout. Edit to override; delete to regenerate.
-# Loaded by foreman (bin/dev) and mise. Not committed.
-PORT=$port
-PGDATA=$main_root/tmp/postgres
-EOF
-  echo "Wrote .env (PORT=$port, PGDATA=$main_root/tmp/postgres)"
-fi
+bin/setup-env
 
 set -a
 . ./.env
