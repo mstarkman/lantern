@@ -7,6 +7,7 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 - `app/components/ruby_ui/<name>/*.rb`: RubyUI components, copied in by the generator. They are our code now, so edit them here when they need to change. Reference them as `RubyUI::Card`, `RubyUI::Badge`, etc. (`config/initializers/ruby_ui.rb` sets up that namespace).
 - `app/components/base.rb`: `Components::Base`, the base class for our own components. It includes the `RubyUI` kit, so inside any subclass you can call `Card { ... }` instead of `render RubyUI::Card.new { ... }`.
 - `app/components/<name>.rb`: our own reusable components, as `Components::<Name> < Components::Base`.
+- `app/components/layout.rb`: `Components::Layout`, the application layout (`<head>`, site header, `<main>`, footer). `ApplicationController` uses it with `layout -> { Components::Layout }`; there is no `application.html.erb`. Put page-wide chrome here, not in page views. A page sets the `<title>` with `content_for(:title, "...")` (include `Phlex::Rails::Helpers::ContentFor` in the view) and adds `<head>` tags with `content_for(:head) { ... }`. Mailers still use the ERB `app/views/layouts/mailer.*.erb`.
 - `app/views/base.rb`: `Views::Base`, the base class for page views. Put page views in `app/views/<controller>/<action>.rb` as `Views::<Controller>::<Action> < Views::Base`, and render them from the controller with `render Views::Landing::Index.new`.
 
 ## Adding a component

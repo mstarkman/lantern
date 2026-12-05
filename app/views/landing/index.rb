@@ -28,24 +28,12 @@ class Views::Landing::Index < Views::Base
   ].freeze
 
   def view_template
-    header_bar
     hero
     Separator(class: "mx-auto max-w-6xl")
     how_it_works
-    footer_bar
   end
 
   private
-
-  def header_bar
-    header(class: "mx-auto flex max-w-6xl items-center justify-between px-6 py-6") do
-      div(class: "flex items-center gap-2") do
-        span(class: "text-xl font-semibold tracking-tight") { "Lantern" }
-        Badge(variant: :amber, size: :sm) { "Early preview" }
-      end
-      Link(href: "#how-it-works", variant: :ghost) { "How it works" }
-    end
-  end
 
   def hero
     section(class: "mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 lg:grid-cols-2") do
@@ -174,12 +162,6 @@ class Views::Landing::Index < Views::Base
           end
         end
       end
-    end
-  end
-
-  def footer_bar
-    footer(class: "mx-auto max-w-6xl px-6 py-10 text-sm text-muted-foreground") do
-      "Lantern is a personal project and still being built."
     end
   end
 
