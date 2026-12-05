@@ -1,22 +1,63 @@
 #!/usr/bin/env sh
+# Starts the app for development with foreman (Procfile.dev): the Rails
+# server, Tailwind in watch mode, and the local Postgres server.
+#
+# The main checkout and every git worktree share one Postgres server, whose
+# data lives in the main checkout's tmp/postgres. Only the main checkout runs
+# it as the `db` process. A worktree starts that server in the background if
+# it isn't running yet, and leaves it running when bin/dev exits (stop it from
+# the main checkout with `mise run db:stop`). Each checkout serves on its own
+# port; see lib/dev/port.rb.
+set -e
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
 
 if ! gem list foreman -i --silent; then
   echo "Installing foreman..."
   gem install foreman
 fi
 
-# Initialize the local Postgres cluster on first run
-if [ ! -d tmp/postgres ]; then
-  echo "Initializing Postgres data directory in tmp/postgres..."
-  initdb -D tmp/postgres -U "$USER" --auth=trust >/dev/null
+main_root="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+pgdata="$main_root/tmp/postgres"
+skip_db=""
+
+if [ "$main_root" = "$root" ]; then
+  # Initialize the local Postgres cluster on first run
+  if [ ! -d "$pgdata" ]; then
+    echo "Initializing Postgres data directory in tmp/postgres..."
+    initdb -D "$pgdata" -U "$USER" --auth=trust >/dev/null
+  fi
+
+  if pg_ctl -D "$pgdata" status >/dev/null 2>&1; then
+    echo "Postgres is already running, so bin/dev won't start or stop it."
+    skip_db="db=0"
+  fi
+else
+  if [ ! -d "$pgdata" ]; then
+    echo "No Postgres data in $pgdata. Run bin/setup in the main checkout ($main_root) first." >&2
+    exit 1
+  fi
+
+  if ! pg_ctl -D "$pgdata" status >/dev/null 2>&1; then
+    echo "Starting the main checkout's Postgres (log: $main_root/tmp/postgres.log)..."
+    pg_ctl -D "$pgdata" -l "$main_root/tmp/postgres.log" -w start >/dev/null
+  fi
+  echo "Worktree: using the main checkout's Postgres. It keeps running after bin/dev exits."
+  skip_db="db=0"
 fi
 
-# Default to port 3000 if not specified
-export PORT="${PORT:-3000}"
+PORT="$(ruby -r "$root/lib/dev/port" -e 'puts Lantern::Dev::Port.for(root: ARGV[0])' "$root")"
+export PORT
+echo "Serving on http://localhost:$PORT"
 
 # Let the debug gem allow remote connections,
 # but avoid loading until `debugger` is called
 export RUBY_DEBUG_OPEN="true"
 export RUBY_DEBUG_LAZY="true"
 
-exec foreman start -f Procfile.dev "$@"
+if [ -n "$skip_db" ]; then
+  exec foreman start -f Procfile.dev -m "all=1,$skip_db" "$@"
+else
+  exec foreman start -f Procfile.dev "$@"
+fi

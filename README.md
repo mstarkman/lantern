@@ -45,6 +45,14 @@ The database lives inside the project, so you don't need a system-wide Postgres 
 
 Git worktrees share the Postgres server from the main checkout, but each one gets its own databases, whose names end in a short hash of the worktree directory name, e.g. `lantern_test_3f2a9c1e`. The hash keeps every name the same length, well within Postgres' name limit, and the same worktree always gets the same databases. Run `bin/rails db:prepare` once in a new worktree. To see which database a checkout uses, run `bin/rails runner 'puts ActiveRecord::Base.connection_db_config.database'`. To hash a value of your choosing instead of the directory name, set `LANTERN_DB_SUFFIX`. Setting it to an empty string uses the default names.
 
+`bin/dev` works in a worktree too, alongside the main checkout's:
+
+- It doesn't run its own Postgres. It uses the main checkout's server (data in the main checkout's `tmp/postgres`) and starts it in the background if it isn't running. That server keeps running after the worktree's `bin/dev` exits; stop it from the main checkout with `mise run db:stop`.
+- It serves on a port of its own instead of 3000: 3001-3999, picked from the worktree's directory name, so it stays the same each time. `bin/dev` prints the URL at startup. Set `PORT` to choose one yourself.
+- The main checkout's `bin/dev` skips its `db` process when Postgres is already running, so you can start the two in either order. In that case Ctrl-C won't stop Postgres or run the cleanup below.
+
+Run `initdb`, `mise run db:start` and `mise run db:stop` only from the main checkout: inside a worktree, `mise.toml` points `PGDATA` at the worktree's own `tmp/postgres`.
+
 Stopping Postgres, either with Ctrl-C on `bin/dev` or with `mise run db:stop`, runs `bin/db-cleanup`. It drops those extra worktree and parallel-test databases and keeps `lantern_development` and `lantern_test`. Databases that are still in use are skipped.
 
 ## Running tests and checks

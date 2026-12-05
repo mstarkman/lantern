@@ -21,7 +21,7 @@ Lantern is a personal budgeting tool for tracking spending and planning a budget
 Every piece of work goes through a pull request that the user reviews and merges. Never commit directly to `main`, and never merge a PR yourself.
 
 1. **Work in a git worktree, not the main checkout.** Use the EnterWorktree tool if you have it. Otherwise run `git worktree add .claude/worktrees/<branch> -b <branch> <base>`, where `<base>` is `main`, or the parent PR's branch when stacking (see "Prefer PR stacks"). Name branches `issue-<number>-<short-slug>` when there's a GitHub issue, and `<short-slug>` otherwise.
-2. **Database in a worktree:** don't run `bin/dev` or `initdb` there, because it would create a second Postgres cluster on the same port. The worktree connects to the Postgres already running from the main checkout. If it isn't running, start it from the main checkout with `mise run db:start`. The worktree gets its own databases automatically (`lantern_development_<hash>`, `lantern_test_<hash>`, see `lib/database/suffix.rb`). Run `bin/rails db:prepare` once in a new worktree to create them.
+2. **Database and server in a worktree:** run `bin/rails db:prepare` once in a new worktree to create its own databases (`lantern_development_<hash>`, `lantern_test_<hash>`, see `lib/database/suffix.rb`). `bin/dev` works in a worktree: it uses the main checkout's Postgres (starting it with `pg_ctl` if it isn't running) instead of running its own, and serves on the worktree's own port (3001-3999, printed at startup, see `lib/dev/port.rb`). Don't run `initdb`, or `mise run db:start` or `mise run db:stop`, inside a worktree: `mise.toml` points `PGDATA` at the worktree's own `tmp/postgres`, so they would act on a second cluster. Run those from the main checkout.
 3. **Finish the work**, including the checks in "Before you call work done or commit" and the doc updates in "Keeping docs current".
 4. **Push the branch and open a PR** with `gh pr create --base <base>`. The description must include:
    - **Summary:** what changed and why.
@@ -73,7 +73,7 @@ Default to writing the code yourself with Ruby, Rails, and the gems already in t
 
 ```sh
 bin/setup                 # install gems, db:prepare, then start bin/dev (--skip-server to skip, --reset to reset the db)
-bin/dev                   # foreman with Procfile.dev: rails server, tailwindcss:watch, and a local Postgres
+bin/dev                   # foreman with Procfile.dev: rails server, tailwindcss:watch, and a local Postgres (main checkout only; worktrees reuse it)
 bin/rails g ruby_ui:component Card Badge   # copy RubyUI components into app/components/ruby_ui
 bin/ci                    # local CI pipeline (config/ci.rb): setup, rubocop, audits, brakeman, tests, seeds; no system tests
 
