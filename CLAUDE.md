@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). There are no domain models, controllers, or routes yet beyond the `/up` health check.
+Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). There are no domain models yet. The only routes are the `/up` health check and the root landing page (`LandingController#index`, rendering the Phlex view `app/views/landing/index.rb`, whose example budget is hard-coded sample data).
 
 ## Stack
 
