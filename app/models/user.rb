@@ -6,7 +6,7 @@ class User < ApplicationRecord
 
   validates :email_address, presence: true, uniqueness: true,
     format: { with: URI::MailTo::EMAIL_REGEXP }
-  validate :password_meets_rules, if: -> { password.present? }
+  validate :password_meets_rules, unless: -> { password.nil? }
 
   # Sets a new password. A blank password is rejected (has_secure_password
   # would otherwise ignore it). Returns true if saved.

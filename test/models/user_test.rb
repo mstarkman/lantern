@@ -35,6 +35,12 @@ class UserTest < ActiveSupport::TestCase
     assert user.update(email_address: "renamed@markstarkman.com")
   end
 
+  test "a whitespace-only password is checked against the rules" do
+    user = user_with(" " * 12)
+    assert_not user.valid?
+    assert_includes user.errors.full_messages, "Password must include an uppercase letter"
+  end
+
   test "email address must look like an email" do
     user = user_with(VALID)
     user.email_address = "not-an-email"
