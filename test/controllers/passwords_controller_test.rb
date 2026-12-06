@@ -39,25 +39,37 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_notice "reset link is invalid"
   end
 
-  test "update" do
+  test "update with a valid password resets it and signs out everywhere" do
+    sign_in_as @user
     assert_changes -> { @user.reload.password_digest } do
       put password_path(@user.password_reset_token), params: { password: "Newpassword!34", password_confirmation: "Newpassword!34" }
-      assert_redirected_to new_session_path
     end
-
-    follow_redirect!
-    assert_notice "Password has been reset"
+    assert_redirected_to new_session_path
+    assert_empty @user.sessions.reload
   end
 
-  test "update with non matching passwords" do
+  test "update that breaks a rule re-renders with the rule's message" do
     token = @user.password_reset_token
     assert_no_changes -> { @user.reload.password_digest } do
-      put password_path(token), params: { password: "Newpassword!34", password_confirmation: "Otherpassword!56" }
-      assert_redirected_to edit_password_path(token)
+      put password_path(token), params: { password: "short", password_confirmation: "short" }
     end
+    assert_response :unprocessable_content
+    assert_select "[data-ruby-ui--form-field-target=error]", /must be at least 12 characters/
+  end
 
-    follow_redirect!
-    assert_notice "Passwords did not match"
+  test "update with a blank password changes nothing" do
+    token = @user.password_reset_token
+    assert_no_changes -> { @user.reload.password_digest } do
+      put password_path(token), params: { password: "", password_confirmation: "" }
+    end
+    assert_response :unprocessable_content
+    assert_select "[data-ruby-ui--form-field-target=error]", /can't be blank/
+  end
+
+  test "update with non-matching passwords re-renders" do
+    put password_path(@user.password_reset_token), params: { password: "Foobarbaz!12", password_confirmation: "Foobarbaz!13" }
+    assert_response :unprocessable_content
+    assert_select "[data-ruby-ui--form-field-target=error]", /doesn't match/
   end
 
   private
