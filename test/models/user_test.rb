@@ -1,6 +1,8 @@
 require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   PROFILE = {
     "id" => "user_new", "email" => "New@Example.com ", "first_name" => "Nia", "last_name" => "Okafor"
   }.freeze
@@ -44,5 +46,30 @@ class UserTest < ActiveSupport::TestCase
   test "full_name joins the names that are present" do
     assert_equal "Sam Rivera", users(:sam).full_name
     assert_equal "Sam", User.new(first_name: "Sam").full_name
+  end
+
+  test "email must look like an email address" do
+    sam = users(:sam)
+    sam.email = "sam-at-example"
+
+    assert_not sam.valid?
+    assert_includes sam.errors[:email], "is invalid"
+  end
+
+  test "update_profile saves the fields and queues a push to WorkOS" do
+    sam = users(:sam)
+
+    assert_enqueued_with(job: PushUserToWorkosJob, args: [ sam ]) do
+      assert sam.update_profile("first_name" => "Samantha", "admin" => true)
+    end
+    assert_equal "Samantha", sam.reload.first_name
+    assert_not sam.admin?
+  end
+
+  test "update_profile needs both names" do
+    sam = users(:sam)
+
+    assert_no_enqueued_jobs { assert_not sam.update_profile("last_name" => " ") }
+    assert_includes sam.errors[:last_name], "can't be blank"
   end
 end

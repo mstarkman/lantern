@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 # The layout for pages that need a signed-in user (AuthenticatedController
-# and its subclasses). Its header shows who is signed in and a sign-out
-# button.
+# and its subclasses). Its header shows who is signed in, a link to
+# settings and a sign-out button.
 class Components::Layouts::Authenticated < Components::Layouts::Base
   private
 
@@ -18,6 +18,7 @@ class Components::Layouts::Authenticated < Components::Layouts::Base
         a(href: home_path, class: "text-xl font-semibold tracking-tight") { "Lantern" }
         div(class: "flex items-center gap-4") do
           span(class: "text-sm text-muted-foreground", data: { signed_in_as: true }) { current_user.email }
+          Link(href: settings_path, variant: :ghost, size: :sm) { "Settings" }
           render Components::SignOutButton.new
         end
       end

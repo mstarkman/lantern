@@ -21,4 +21,7 @@ Rails.application.routes.draw do
 
   # Where users land after signing in.
   get "home" => "home#show", as: :home
+
+  # The signed-in user's name and email (SettingsController).
+  resource :settings, only: %i[show update]
 end
