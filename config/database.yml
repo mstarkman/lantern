@@ -23,9 +23,16 @@ default: &default
 # local server, e.g. lantern_test_39f00455. See lib/database/suffix.rb.
 <% require Rails.root.join("lib/database/suffix").to_s %>
 
+# Development has a second database for Solid Queue, so jobs run the way
+# they do in production (config/environments/development.rb, bin/jobs).
 development:
-  <<: *default
-  database: lantern_development<%= Lantern::Database::Suffix.for(root: Rails.root.to_s) %>
+  primary:
+    <<: *default
+    database: lantern_development<%= Lantern::Database::Suffix.for(root: Rails.root.to_s) %>
+  queue:
+    <<: *default
+    database: lantern_development<%= Lantern::Database::Suffix.for(root: Rails.root.to_s) %>_queue
+    migrations_paths: db/queue_migrate
 
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.
