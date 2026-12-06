@@ -33,6 +33,26 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert @invitee.reload.invited?
   end
 
+  test "a failed accept leaves the link usable" do
+    patch invitation_path(@token), params: { password: "abcdefghijkl", password_confirmation: "abcdefghijkl" }
+    assert_response :unprocessable_content
+    patch invitation_path(@token), params: { password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
+    assert_redirected_to home_path
+    assert_not @invitee.reload.invited?
+  end
+
+  test "replaying the accept after success is rejected" do
+    patch invitation_path(@token), params: { password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
+    assert_redirected_to home_path
+    sign_out
+    patch invitation_path(@token), params: { password: "Another!pass34", password_confirmation: "Another!pass34" }
+    assert_redirected_to new_session_path
+    follow_redirect!
+    assert_select "[data-flash=alert]", /expired or was already used/
+    assert User.authenticate_by(email_address: "invitee@example.com", password: "Foobarbaz!12")
+    assert_nil User.authenticate_by(email_address: "invitee@example.com", password: "Another!pass34")
+  end
+
   test "used, expired and bogus links redirect to sign in" do
     expired = @token
     travel 8.days
