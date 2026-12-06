@@ -88,7 +88,7 @@ end
 
 - `GET/POST/DELETE /session` → `SessionsController` (generated): `new`, `create`, `destroy`, rate limit as generated.
 - `after_authentication_url` returns `session.delete(:return_to_after_authenticating) || home_url`.
-- **Invited users cannot sign in.** Their password is random and unknown, so `authenticate_by` fails. They get the same generic "Try another email address or password." alert.
+- **Invited users cannot sign in.** `SessionsController#create` authenticates only active users (`User.active.authenticate_by`), so a pending invitee is rejected even with the right password. Their placeholder password is also random and unknown. They get the same generic "Try another email address or password." alert. (Execution ruling: the design first relied on the unknown password alone; a test with the fixture's known placeholder showed nothing else enforced it.)
 - Sign-out: a `Button` inside a `Components::RailsForm` with `method: :delete` (`DELETE /session`), in the signed-in layout's header. It redirects to `new_session_path`.
 
 ### Password reset (generator, restyled)
@@ -196,7 +196,7 @@ Each PR passes the review panel (three Opus reviewers) before it's pushed or ope
 - **Password rules** (Mark): at least 12 characters, with at least one uppercase letter, one lowercase letter, one special character (anything that isn't a letter or digit) and at least 2 digits. Validated on `User` whenever a password is set (accept invite, reset), and checked only when a password was assigned (`unless: -> { password.nil? }`, so whitespace-only passwords are checked too), so other updates don't need a password. Each rule that fails gets its own error message, shown under the password field. The invite's placeholder password must meet these rules too, so it's `"#{SecureRandom.base58(24)}Aa!12"` (`User.placeholder_password`). Seeds and fixtures skip no checks, so their passwords meet the rules.
 - **Mailpit check in `bin/setup`** runs only when setup goes on to start `bin/dev` (skipped with `--skip-server`), so `bin/ci` on a machine without Mailpit still works.
 - **Production mail** stays a non-goal: in production an invite would show "Invitation sent" while the background job fails. Acceptable until there is a deployment target. Listed in the PR as a known gap.
-- **Invite system test** runs enqueued jobs (`perform_enqueued_jobs`) and reads the link from `ActionMailer::Base.deliveries`, not from Mailpit.
+- **Invite system test** runs jobs inline (it sets `ActiveJob::Base.queue_adapter = :inline` in `setup` and restores it in `teardown`, because `perform_enqueued_jobs` doesn't see jobs enqueued from Capybara's server thread) and reads the link from `ActionMailer::Base.deliveries`, not from Mailpit.
 
 ## Left to the builder
 
