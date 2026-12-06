@@ -1,0 +1,9 @@
+<% password_digest = BCrypt::Password.create("Foobarbaz!12") %>
+
+admin:
+  email_address: me@markstarkman.com
+  password_digest: <%= password_digest %>
+
+member:
+  email_address: member@markstarkman.com
+  password_digest: <%= password_digest %>

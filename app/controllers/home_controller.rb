@@ -1,6 +1,7 @@
-# The app's home page. There is no sign-in yet, so anyone can open it;
-# once sign-in exists, this is where signed-in users land.
+# The app's home page. It is public for now; sign-in will be required in the next task.
 class HomeController < ApplicationController
+  allow_unauthenticated_access
+
   def show
     render Views::Home::Show.new
   end
