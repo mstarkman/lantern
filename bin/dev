@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
 # Starts the app for development with foreman (Procfile.dev): the Rails
-# server, Tailwind in watch mode, and the local Postgres server in
-# tmp/postgres. If Postgres is already running (e.g. from `mise run db:start`),
+# server, Tailwind in watch mode, the local Postgres server in
+# tmp/postgres, and Mailpit (SMTP on 127.0.0.1:1025, inbox at
+# http://localhost:8025). If Postgres is already running (e.g. from `mise run db:start`),
 # bin/dev uses it instead of starting its own.
 set -e
 
