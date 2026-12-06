@@ -11,4 +11,14 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   root "landing#index"
+
+  # Sign-in and sign-out through WorkOS AuthKit (SessionsController). These
+  # paths are registered on the Lantern application in WorkOS: changing one
+  # means changing it there too.
+  get "auth/login" => "sessions#new", as: :sign_in
+  get "auth/callback" => "sessions#create", as: :auth_callback
+  delete "auth/logout" => "sessions#destroy", as: :sign_out
+
+  # Where users land after signing in.
+  get "home" => "home#show", as: :home
 end

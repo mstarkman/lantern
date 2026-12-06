@@ -4,6 +4,9 @@
 #           hash of its directory name (lib/dev/port.rb).
 #   PGDATA  the main checkout's tmp/postgres, so every checkout shares one
 #           Postgres server.
+#   WORKOS_*  in a git worktree, copied from the main checkout's .env so
+#           sign-in works there too. Add them to the main checkout's .env
+#           yourself (see "Sign-in with WorkOS" in README.md).
 # foreman (bin/dev) and mise (mise.toml) both load .env. Run this right after
 # `git worktree add`; bin/dev and bin/setup also run it. Edit .env to override
 # a value, or delete it and run this again to regenerate it.
@@ -25,4 +28,7 @@ cat > .env <<EOF
 PORT=$port
 PGDATA=$main_root/tmp/postgres
 EOF
+if [ "$main_root" != "$root" ] && [ -f "$main_root/.env" ]; then
+  sed -n '/^WORKOS_/p' "$main_root/.env" >> .env
+fi
 echo "Wrote .env (PORT=$port, PGDATA=$main_root/tmp/postgres)"

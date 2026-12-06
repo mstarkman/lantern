@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). There are no domain models yet. The only routes are the `/up` health check and the root landing page (`LandingController#index`, rendering the Phlex view `app/views/landing/index.rb`, whose example budget is hard-coded sample data).
+Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). There are no domain models yet. The routes are the `/up` health check, the public landing page at `/` (`LandingController#index`, rendering `app/views/landing/index.rb`, whose example budget is hard-coded sample data), sign-in and sign-out under `/auth/*` (`SessionsController`), and the signed-in home page at `/home` (`HomeController#show`).
 
 ## Stack
 
@@ -14,7 +14,7 @@ Lantern is a personal budgeting tool for tracking spending and planning a budget
 - Tailwind via `tailwindcss-rails` (sources in `app/assets/tailwind`, output in `app/assets/builds`). Assets are served by Propshaft.
 - UI components come from RubyUI (https://www.rubyui.com), built on Phlex (`phlex-rails`). Build every view and UI element from RubyUI components. See `app/components/CLAUDE.md` before adding or changing a component or Phlex view. The `ruby-ui` MCP server in `.mcp.json` documents each component's API.
 - Images: Active Storage variants use libvips only (`image_processing` + `ruby-vips`, `config.active_storage.variant_processor = :vips`). Don't add `mini_magick`. libvips comes from the `Dockerfile` (production), `.github/workflows/ci.yml` (CI: `ruby-vips` loads libvips at boot, so every job that boots Rails must install it; `scan_js`, `test` and `system-test` do), and `bin/setup` (local: it checks that libvips loads and runs `brew install vips` on macOS if not). `test/config/image_processing_test.rb` fails if any of these is missing.
-- Sign-in: WorkOS AuthKit through the `workos` gem, sign-in and sign-out only (no user management). `lib/auth/authkit.rb` (`Lantern::Auth::Authkit`) is the only code that calls WorkOS. It reads `WORKOS_API_KEY`, `WORKOS_CLIENT_ID` and `WORKOS_COOKIE_PASSWORD` from the environment.
+- Sign-in: WorkOS AuthKit through the `workos` gem, sign-in and sign-out only. Lantern has no users table and manages no users: the signed-in user is the WorkOS profile inside the sealed session in the `wos_session` cookie (`current_user` returns that Hash, with string keys). `lib/auth/authkit.rb` (`Lantern::Auth::Authkit`) is the only code that calls WorkOS, and `app/controllers/concerns/authentication.rb` provides `current_user`, `signed_in?` and `require_sign_in`. A controller for signed-in pages inherits `AuthenticatedController`; any other controller inherits `ApplicationController` and is public. Settings are `WORKOS_API_KEY`, `WORKOS_CLIENT_ID` and `WORKOS_COOKIE_PASSWORD` in `.env`. The redirect, sign-out and initiate-login URLs are registered on the "Lantern" AuthKit application in WorkOS, so changing a path under `/auth/*` or `/` means changing it there too. See "Sign-in with WorkOS" in `README.md`.
 - Tests are always written with Minitest (Rails' default test framework) and fixtures, never RSpec or any other framework. See `test/CLAUDE.md` for test conventions.
 
 ## Workflow: worktree → PR → link
@@ -74,7 +74,7 @@ Default to writing the code yourself with Ruby, Rails, and the gems already in t
 
 ```sh
 bin/setup                 # install gems, db:prepare, then start bin/dev (--skip-server to skip, --reset to reset the db)
-bin/setup-env             # write this checkout's .env (PORT, PGDATA) if missing; run after `git worktree add`
+bin/setup-env             # write this checkout's .env (PORT, PGDATA, plus WORKOS_* copied from the main checkout) if missing; run after `git worktree add`
 bin/dev                   # foreman with Procfile.dev: rails server, tailwindcss:watch, Postgres; any checkout (settings in .env)
 bin/rails g ruby_ui:component Card Badge   # copy RubyUI components into app/components/ruby_ui
 bin/ci                    # local CI pipeline (config/ci.rb): setup, rubocop, audits, brakeman, tests, seeds; no system tests
