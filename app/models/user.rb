@@ -23,8 +23,34 @@ class User < ApplicationRecord
     "#{SecureRandom.base58(24)}Aa!12"
   end
 
+  # Invites an address, or resends the invitation if it is already invited.
+  # Returns the user; the caller checks user.errors.empty?.
+  def self.invite(email_address)
+    email_address = normalize_value_for(:email_address, email_address)
+    user = find_by(email_address: email_address) || new(email_address: email_address)
+
+    if user.new_record?
+      user.password = placeholder_password
+      user.send_invitation! if user.valid?
+      user
+    elsif user.invited?
+      user.send_invitation!
+      user
+    else
+      new(email_address: email_address).tap do |duplicate|
+        duplicate.errors.add(:email_address, "already has an account")
+      end
+    end
+  end
+
   def invited?
     invitation_sent_at.present? && invitation_accepted_at.nil?
+  end
+
+  # Stamps a new invitation time (which invalidates older links) and emails the link.
+  def send_invitation!
+    update!(invitation_sent_at: Time.current)
+    InvitationsMailer.invite(self).deliver_later
   end
 
   # Sets the password and marks the invitation accepted. Returns true if saved.

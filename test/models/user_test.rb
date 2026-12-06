@@ -2,6 +2,7 @@ require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
+  include ActionMailer::TestHelper
 
   VALID = "Foobarbaz!12"
 
@@ -95,5 +96,44 @@ class UserTest < ActiveSupport::TestCase
     assert_includes User.invited, users(:invitee)
     assert_includes User.active, users(:member)
     assert_not_includes User.active, users(:invitee)
+  end
+
+  test "invite creates an invited user and sends the email" do
+    user = nil
+    assert_enqueued_emails(1) { user = User.invite(" New@Example.com ") }
+    assert user.persisted?
+    assert_equal "new@example.com", user.email_address
+    assert user.invited?
+    assert_not user.admin?
+  end
+
+  test "inviting an invited address resends instead of duplicating" do
+    assert_no_difference("User.count") { User.invite("INVITEE@example.com ") }
+    assert_enqueued_emails 1
+  end
+
+  test "inviting an active user returns an error and sends nothing" do
+    user = User.invite("member@markstarkman.com")
+    assert_includes user.errors.full_messages, "Email address already has an account"
+    assert_enqueued_emails 0
+  end
+
+  test "inviting an invalid address returns validation errors" do
+    assert_not_empty User.invite("nope").errors[:email_address]
+  end
+
+  test "invitation token stops working after a resend, even in the same second" do
+    invitee = users(:invitee)
+    start = Time.zone.parse("2026-12-06 12:00:00")
+    token = nil
+    travel_to(start) do
+      invitee.send_invitation!
+      token = invitee.generate_token_for(:invitation)
+    end
+    # Half a second later: same second, so a token built from invitation_sent_at.to_i would still match.
+    travel_to(start + 0.5.seconds, with_usec: true) do
+      invitee.send_invitation!
+      assert_nil User.find_by_token_for(:invitation, token)
+    end
   end
 end
