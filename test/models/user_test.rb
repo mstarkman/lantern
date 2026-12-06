@@ -107,6 +107,25 @@ class UserTest < ActiveSupport::TestCase
     assert_not user.admin?
   end
 
+  test "invite reports a concurrent duplicate instead of raising" do
+    original_new = User.method(:new)
+    calls = 0
+    User.define_singleton_method(:new) do |*args, **kwargs|
+      calls += 1
+      user = original_new.call(*args, **kwargs)
+      if calls == 1
+        user.define_singleton_method(:send_invitation!) { raise ActiveRecord::RecordNotUnique, "duplicate key" }
+      end
+      user
+    end
+
+    user = User.invite("racer@example.com")
+    assert_includes user.errors[:email_address], "already has an account"
+    assert_not user.persisted?
+  ensure
+    User.singleton_class.send(:remove_method, :new)
+  end
+
   test "inviting an invited address resends instead of duplicating" do
     assert_no_difference("User.count") { User.invite("INVITEE@example.com ") }
     assert_enqueued_emails 1

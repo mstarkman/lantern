@@ -31,17 +31,27 @@ class User < ApplicationRecord
 
     if user.new_record?
       user.password = placeholder_password
-      user.send_invitation! if user.valid?
-      user
+      begin
+        user.send_invitation! if user.valid?
+        user
+      rescue ActiveRecord::RecordNotUnique
+        # A concurrent invite of the same address won the race to the insert.
+        already_has_account(email_address)
+      end
     elsif user.invited?
       user.send_invitation!
       user
     else
-      new(email_address: email_address).tap do |duplicate|
-        duplicate.errors.add(:email_address, "already has an account")
-      end
+      already_has_account(email_address)
     end
   end
+
+  def self.already_has_account(email_address)
+    new(email_address: email_address).tap do |duplicate|
+      duplicate.errors.add(:email_address, "already has an account")
+    end
+  end
+  private_class_method :already_has_account
 
   def invited?
     invitation_sent_at.present? && invitation_accepted_at.nil?

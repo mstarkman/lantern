@@ -53,7 +53,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert_nil User.authenticate_by(email_address: "invitee@example.com", password: "Another!pass34")
   end
 
-  test "used, expired and bogus links redirect to sign in" do
+  test "expired and bogus links redirect to sign in" do
     expired = @token
     travel 8.days
     get edit_invitation_path(expired)

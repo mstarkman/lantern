@@ -74,10 +74,10 @@ class Views::Admin::Invitations::Index < Views::Base
   end
 
   def status_badge(user)
-    if user.admin?
-      Badge { "Admin" }
-    elsif user.invited?
+    if user.invited?
       Badge(variant: :outline) { "Invited" }
+    elsif user.admin?
+      Badge { "Admin" }
     else
       Badge(variant: :success) { "Active" }
     end
