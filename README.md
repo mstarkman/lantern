@@ -30,7 +30,7 @@ mise install     # Ruby + Postgres
 bin/setup        # installs gems, prepares the databases, and starts the dev server
 ```
 
-The app runs at http://localhost:3000 (a worktree uses its own port; see below). Once you've run setup, use `bin/dev` to start the app.
+The app runs at http://localhost:3000. Once you've run setup, use `bin/dev` to start the app.
 
 ### What `bin/dev` runs
 
@@ -38,30 +38,11 @@ The app runs at http://localhost:3000 (a worktree uses its own port; see below).
 
 - `web`: the Rails server
 - `css`: Tailwind in watch mode
-- `db`: a local Postgres server (`bin/db-server`) whose data lives in the main checkout's `tmp/postgres` (created automatically on first run). It's skipped when the server is already running.
+- `db`: a local Postgres server whose data lives in `tmp/postgres` (created automatically on first run). It's skipped when the server is already running, for example after `mise run db:start`.
+
+The databases are `lantern_development` and `lantern_test`.
 
 The database lives inside the project, so you don't need a system-wide Postgres service. To run Postgres without the rest of the app, for example to run tests, use `mise run db:start` and `mise run db:stop`.
-
-### Git worktrees and databases
-
-Git worktrees share the Postgres server from the main checkout, but each one gets its own databases, whose names end in a short hash of the worktree directory name, e.g. `lantern_test_3f2a9c1e`. The hash keeps every name the same length, well within Postgres' name limit, and the same worktree always gets the same databases. Run `bin/rails db:prepare` once in a new worktree. To see which database a checkout uses, run `bin/rails runner 'puts ActiveRecord::Base.connection_db_config.database'`. To hash a value of your choosing instead of the directory name, set `LANTERN_DB_SUFFIX`. Setting it to an empty string uses the default names.
-
-Run `bin/dev` in any checkout, the main one or a worktree. Each checkout has a `.env` file (gitignored) with its settings, written by `bin/setup-env` (which `bin/dev` and `bin/setup` run for you; run it yourself right after `git worktree add` so mise picks up the settings straight away):
-
-```sh
-PORT=3451                                       # 3000 in the main checkout; 3001-3999 in a worktree, from its directory name
-PGDATA=/path/to/lantern/tmp/postgres            # always the main checkout's cluster, shared by every checkout
-```
-
-Edit `.env` to change them, or delete it and run `bin/setup-env` to write it again. foreman passes it to every process, and `mise.toml` loads it too, so `mise run db:start` and `mise run db:stop` act on the shared server from any checkout.
-
-On each run, `bin/dev`:
-
-- uses the Postgres server if it's already running. Otherwise the main checkout runs it as the `db` process, and a worktree starts it in the background, where it keeps running until `mise run db:stop`;
-- runs `bin/rails db:prepare` when the server was already up (always the case in a worktree), so a new worktree needs no separate setup;
-- prints the URL it serves on.
-
-Stopping Postgres, either with Ctrl-C on `bin/dev` or with `mise run db:stop`, runs `bin/db-cleanup`. It drops those extra worktree and parallel-test databases and keeps `lantern_development` and `lantern_test`. Databases that are still in use are skipped.
 
 ## Sign-in with WorkOS
 
@@ -71,7 +52,7 @@ The "Lantern" AuthKit application in the WorkOS **Staging** environment has thes
 
 | WorkOS setting | Value |
 | --- | --- |
-| Redirect URIs | `http://localhost:3000/auth/callback` (default), `http://localhost:*/auth/callback` (worktree ports) |
+| Redirect URIs | `http://localhost:3000/auth/callback` (default), `http://localhost:*/auth/callback` |
 | Sign-out URIs | `http://localhost:3000/` (default), `http://localhost:*/` |
 | Initiate login URI | `http://localhost:3000/auth/login` |
 
@@ -79,7 +60,7 @@ The sign-in page is hosted by WorkOS and branded there (name, colors, theme) to 
 
 Production needs its own AuthKit application in the WorkOS Production environment, with `https://` URLs for the deployed host (WorkOS rejects `http` and `localhost` there).
 
-To sign in locally, add these to the main checkout's `.env`. `bin/setup-env` copies them into each new worktree's `.env`; for a worktree that already has a `.env`, add them there yourself.
+To sign in locally, add these to `.env` in the project root (gitignored). foreman (`bin/dev`) and mise both load it.
 
 ```sh
 WORKOS_API_KEY=sk_test_...                       # a Staging API key, from the WorkOS dashboard
@@ -105,11 +86,11 @@ Postgres must be running for any of the test commands.
 
 - **Tests use Minitest and fixtures only.** No RSpec, FactoryBot, Mocha, WebMock or other test gems. Minitest 6 no longer includes `Minitest::Mock` or `stub`, so `test/CLAUDE.md` describes how to fake dependencies without them.
 - **New dependencies need approval.** Write the code yourself using Rails and the gems already in the `Gemfile`, and get the maintainer's sign-off before adding a gem or importmap package.
-- **Infrastructure code lives in `lib/`** and is namespaced under `Lantern`: `lib/database/suffix.rb` defines `Lantern::Database::Suffix`. Domain code stays in `app/`.
+- **Infrastructure code lives in `lib/`** and is namespaced under `Lantern`: `lib/auth/authkit.rb` defines `Lantern::Auth::Authkit`. Domain code stays in `app/`.
 - **UI is built with RubyUI.** Add a component with `bin/rails g ruby_ui:component <Name>` (for example `Card Badge`) instead of hand-writing the markup. See `app/components/CLAUDE.md`.
 - **Rails generators don't create helper files** (`config/initializers/generators.rb`).
 - **Before committing,** `bin/rubocop` and `bin/rails test` must pass, plus `bin/rails test:system` for any UI change.
-- **All changes go through pull requests**, made from a branch, usually in a git worktree. The maintainer reviews and merges. Keep each PR to one concern: work with several parts goes up as a stack of small PRs, each one targeting the branch of the PR below it, with the bottom one targeting `main`.
+- **All changes go through pull requests**, made from a branch. The maintainer reviews and merges. Keep each PR to one concern: work with several parts goes up as a stack of small PRs, each one targeting the branch of the PR below it, with the bottom one targeting `main`.
 - **Keep docs current.** Material changes update this README and the relevant `CLAUDE.md` files in the same commit.
 
 ## CI
