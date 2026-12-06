@@ -86,7 +86,64 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every
 
 ## Deployment
 
-A production `Dockerfile` is included (Rails default, served through Thruster). There is no deployment target configured yet. In production the app expects `RAILS_MASTER_KEY` and `LANTERN_DATABASE_PASSWORD`, and four databases: `lantern_production`, plus `_cache`, `_queue` and `_cable`.
+Production will run on a VPS with [Coolify](https://coolify.io). The repo has a production `Dockerfile` (the Rails default, served through Thruster on port 80), and `bin/docker-entrypoint` runs `bin/rails db:prepare` before the server starts. Production uses four PostgreSQL databases: `lantern_production`, plus `_cache`, `_queue` and `_cable`.
+
+### Checklist: getting to production
+
+Work through these in order. Items marked **(Claude)** are code changes; ask Claude Code for each one, and it opens a PR.
+
+**1. Decide**
+
+- [ ] The app's domain (for example `lantern.markstarkman.com`) and a domain for the Coolify dashboard (for example `coolify.markstarkman.com`). Several steps below need them.
+- [ ] An email provider with SMTP (for example Postmark, Resend or Amazon SES). Invitations and password resets depend on it.
+
+**2. Server and Coolify**
+
+- [ ] Rent a VPS running Ubuntu LTS or Debian. Coolify's minimum is 2 CPU cores, 2 GB RAM and 10 GB of disk (amd64 or arm64). Coolify builds the Docker image on the same server, so more RAM makes builds safer.
+- [ ] Set up SSH key login, and open ports 22, 80, 443 and 8000 in the firewall.
+- [ ] As root (`sudo -i`), install Coolify: `curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash`. Open `http://<server-ip>:8000` and create the admin account straight away.
+- [ ] Add DNS A records for both domains, pointing at the server's IP.
+- [ ] In Coolify, give the dashboard its domain. Once it loads over HTTPS, close ports 8000, 6001 and 6002.
+- [ ] Connect GitHub as a source (a GitHub App), so Coolify can pull this private repo and deploy on pushes to `main`.
+
+**3. Code changes before the first deploy (Claude)**
+
+- [ ] **Database connection.** `config/database.yml` gives production no host and hard-codes the user `lantern`. Read the host, user and password from environment variables, so all four databases point at Coolify's PostgreSQL.
+- [ ] **Outgoing email.** In `config/environments/production.rb`, turn on `smtp_settings` from Rails credentials, and replace the mailer link host `example.com` with the app's domain.
+- [ ] **Allowed hosts.** Set `config.hosts` to the app's domain, so requests for other hosts are refused.
+
+**4. Coolify resources**
+
+- [ ] Create a project with a production environment.
+- [ ] Add a PostgreSQL database resource, version 18 to match development. Note its internal connection details for the app's environment variables.
+- [ ] Schedule database backups to S3-compatible storage. A local backup alone doesn't survive losing the server.
+- [ ] Add the application from the GitHub repo:
+  - build pack **Dockerfile**;
+  - **Ports Exposes** `80`;
+  - the app's domain, with `https://` (Coolify gets the Let's Encrypt certificate);
+  - health check path `/up`.
+- [ ] Set the app's environment variables:
+  - `RAILS_MASTER_KEY`: the contents of `config/master.key`, which is never committed;
+  - the database variables from step 3;
+  - `SOLID_QUEUE_IN_PUMA=1`, so Puma also runs the Solid Queue worker that sends invitation and reset emails.
+- [ ] Add persistent storage mounted at `/rails/storage`. Active Storage keeps uploaded files on local disk there. The container runs as user 1000 (`rails`), so the volume must be writable by uid 1000.
+- [ ] At the email provider:
+  - verify `markstarkman.com` as a sending domain, with the SPF, DKIM and DMARC records it gives you (mail is sent from `no-reply@markstarkman.com`);
+  - add its SMTP username and password with `bin/rails credentials:edit`.
+
+**5. First deploy**
+
+- [ ] Deploy. `db:prepare` creates and migrates all four databases, so the database user needs permission to create databases.
+- [ ] Check that `https://<app-domain>/up` returns 200.
+- [ ] Create the first admin. Seeds only run in development, so production starts with no users. In Coolify's terminal for the app container, run `bin/rails console`, then:
+
+  ```ruby
+  User.create!(email_address: "me@markstarkman.com", password: "...", admin: true)
+  ```
+
+  Use the console rather than `bin/rails runner`, so the password isn't kept in shell history.
+- [ ] Sign in, invite another address you own, and confirm the email arrives with a link on the app's domain.
+- [ ] Restore one backup into a scratch database, to prove the backups work.
 
 ## Working with Claude Code
 
