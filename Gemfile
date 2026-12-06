@@ -16,6 +16,10 @@ gem "turbo-rails"
 gem "stimulus-rails"
 # Use Tailwind CSS [https://github.com/rails/tailwindcss-rails]
 gem "tailwindcss-rails"
+# Views and components as Ruby classes; RubyUI components are built on it [https://www.phlex.fun]
+gem "phlex-rails", "~> 2.4"
+# Merges conflicting Tailwind classes; RubyUI::Base uses it to combine default and caller classes
+gem "tailwind_merge", "~> 1.5"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 
@@ -59,6 +63,9 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
+
+  # RubyUI generators: copy components into app/components/ruby_ui [https://www.rubyui.com]
+  gem "ruby_ui", "~> 1.6", require: false
 end
 
 group :test do

@@ -12,6 +12,7 @@ Lantern is a personal budgeting tool for tracking spending and planning a budget
 - Solid Cache, Solid Queue and Solid Cable, all database-backed. There is no Redis.
 - Hotwire (Turbo + Stimulus) through importmap, so there is no Node or JS bundler. Pin JS packages with `bin/importmap pin <pkg>`.
 - Tailwind via `tailwindcss-rails` (sources in `app/assets/tailwind`, output in `app/assets/builds`). Assets are served by Propshaft.
+- UI components come from RubyUI (https://www.rubyui.com), built on Phlex (`phlex-rails`). Build every view and UI element from RubyUI components. See `app/components/CLAUDE.md` before adding or changing a component or Phlex view. The `ruby-ui` MCP server in `.mcp.json` documents each component's API.
 - Images: Active Storage variants use libvips only (`image_processing` + `ruby-vips`, `config.active_storage.variant_processor = :vips`). Don't add `mini_magick`. libvips comes from the `Dockerfile` (production), `.github/workflows/ci.yml` (CI: `ruby-vips` loads libvips at boot, so every job that boots Rails must install it; `scan_js`, `test` and `system-test` do), and `bin/setup` (local: it checks that libvips loads and runs `brew install vips` on macOS if not). `test/config/image_processing_test.rb` fails if any of these is missing.
 - Tests are always written with Minitest (Rails' default test framework) and fixtures, never RSpec or any other framework. See `test/CLAUDE.md` for test conventions.
 
@@ -73,6 +74,7 @@ Default to writing the code yourself with Ruby, Rails, and the gems already in t
 ```sh
 bin/setup                 # install gems, db:prepare, then start bin/dev (--skip-server to skip, --reset to reset the db)
 bin/dev                   # foreman with Procfile.dev: rails server, tailwindcss:watch, and a local Postgres
+bin/rails g ruby_ui:component Card Badge   # copy RubyUI components into app/components/ruby_ui
 bin/ci                    # local CI pipeline (config/ci.rb): setup, rubocop, audits, brakeman, tests, seeds; no system tests
 
 bin/rails test                                   # unit/integration tests (excludes system tests)
