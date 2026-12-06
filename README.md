@@ -79,3 +79,7 @@ A production `Dockerfile` is included (Rails default, served through Thruster). 
 ## Working with Claude Code
 
 `CLAUDE.md` at the repo root, together with any `CLAUDE.md` files in subdirectories, holds guidance for Claude Code. When you change setup steps, commands, or conventions, update this README and the relevant `CLAUDE.md`.
+
+`.mcp.json` configures the project's MCP servers, which Claude Code offers to enable the first time you open the repo:
+
+- `ruby-ui` (`https://www.rubyui.com/mcp`): lets Claude browse and search [RubyUI](https://www.rubyui.com) components and their examples. No API key is needed. Its install and generator commands need the `ruby_ui` gem, which is not in the `Gemfile` yet.
