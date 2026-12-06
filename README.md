@@ -63,7 +63,7 @@ Postgres must be running for any of the test commands.
 - **UI is built with RubyUI.** Add a component with `bin/rails g ruby_ui:component <Name>` (for example `Card Badge`) instead of hand-writing the markup. See `app/components/CLAUDE.md`.
 - **Rails generators don't create helper files** (`config/initializers/generators.rb`).
 - **Before committing,** `bin/rubocop` and `bin/rails test` must pass, plus `bin/rails test:system` for any UI change.
-- **All changes go through pull requests**, made from a branch. The maintainer reviews and merges. Keep each PR to one concern: work with several parts goes up as a stack of small PRs, each one targeting the branch of the PR below it, with the bottom one targeting `main`. When the work has a design doc or plan, it goes alone in that bottom PR, so the design is reviewed before any code. PRs that Claude opens pass a three-reviewer review panel (a user-level Claude skill) before they are pushed.
+- **All changes go through pull requests**, made from a branch. The maintainer reviews and merges. Keep each PR to one concern: work with several parts goes up as a stack of small PRs, each one targeting the branch of the PR below it, with the bottom one targeting `main`. When the work has a design doc or plan, it goes alone in that bottom PR, so the design is reviewed before any code. PRs that Claude opens pass a three-reviewer review panel (a user-level Claude skill) before they are pushed, and every PR that changes the UI includes screenshots of each page and state it changes.
 - **Keep docs current.** Material changes update this README and the relevant `CLAUDE.md` files in the same commit.
 
 ## CI

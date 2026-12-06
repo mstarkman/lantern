@@ -28,7 +28,18 @@ Every piece of work goes through a pull request that the user reviews and merges
    - **Assumptions and options:** every decision you made on the user's behalf (see below), what you chose, and the alternatives they can ask for instead.
    - **Verification:** which checks you ran and their results.
    - **Docs:** which docs you updated, or that none needed it.
+   - **Screenshots:** required for UI work (see "Screenshots for UI changes"). Never open or update a UI PR without them.
 5. **End by giving the user the PR URL.**
+
+### Screenshots for UI changes
+
+UI work is any change to what a user sees: Phlex views and components, layouts, mailer views, Stimulus controllers, Tailwind/CSS, or a controller change that alters a rendered page, redirect or flash. Every PR with UI work ALWAYS includes a screenshot of each page and state it adds or changes (empty, filled, error and success states, and each email), so the user can review the UI from the PR. The review panel checks them before the push.
+
+1. **Take them** with a throwaway Capybara script at `tmp/pr_screenshots_test.rb` (git ignores `tmp/`, so it's never committed). It subclasses `ApplicationSystemTestCase` (headless Chrome, 1400x1400, fixtures loaded), visits each page, and calls `page.save_screenshot(Rails.root.join("tmp/pr-screenshots/<branch>/<NN>-<name>.png"), full: true)`. Run it with `bin/rails test tmp/pr_screenshots_test.rb`. For an email, render its HTML (e.g. `SomeMailer.some_email(record).html_part.body.to_s`), visit any page, replace it with `page.execute_script("document.open(); document.write(arguments[0]); document.close();", html)`, then save the screenshot.
+2. **Look at every PNG** with the Read tool. Fix the script, or the UI, until each one shows what its name says.
+3. **Upload them** to the `pr-screenshots` branch, which is never merged, one folder per PR branch. Use the GitHub API so the working tree isn't touched: `gh api -X PUT "repos/{owner}/{repo}/contents/<branch>/<file>" -f message="Screenshots for <branch>" -f branch=pr-screenshots -f content="$(base64 -i <png>)"`. To replace a file, add `-f sha=$(gh api "repos/{owner}/{repo}/contents/<branch>/<file>?ref=pr-screenshots" -q .sha)`. Get `{owner}/{repo}` from `gh repo view --json nameWithOwner -q .nameWithOwner`.
+4. **Show them** in a `## Screenshots` section at the end of the PR description: one `### <page – state>` heading and `![<page – state>](https://github.com/{owner}/{repo}/blob/pr-screenshots/<branch>/<file>?raw=true)` per image.
+5. **Keep them current.** After any change that affects the UI, including changes made for review comments, re-run the script, re-upload with `sha`, and keep the same URLs.
 
 ### Prefer PR stacks
 
@@ -44,7 +55,7 @@ Keep every PR small enough to review in a few minutes: one concern per PR. When 
 
 ### Responding to PR review comments
 
-Read every comment with `gh pr view <n> --comments` and the inline ones with `gh api repos/{owner}/{repo}/pulls/<n>/comments`. Check out the PR's branch (`git switch <branch>`), make the changes, and run the checks again. Run the review panel on the updated PR before pushing (see step 3 of the workflow). Push to the same branch, and update the PR description if its summary or assumptions changed. Then reply on the PR to each comment you acted on: an inline comment gets a reply in its thread (`gh api repos/{owner}/{repo}/pulls/<n>/comments/<id>/replies -f body=...`), and a general comment gets `gh pr comment <n> --body ...`. Each reply says what you changed, the commit, any assumptions, and the user's options. Also tell the user in the conversation, with the PR URL.
+Read every comment with `gh pr view <n> --comments` and the inline ones with `gh api repos/{owner}/{repo}/pulls/<n>/comments`. Check out the PR's branch (`git switch <branch>`), make the changes, and run the checks again. If the changes affect the UI, retake and re-upload the screenshots (see "Screenshots for UI changes"). Run the review panel on the updated PR before pushing (see step 3 of the workflow). Push to the same branch, and update the PR description if its summary or assumptions changed. Then reply on the PR to each comment you acted on: an inline comment gets a reply in its thread (`gh api repos/{owner}/{repo}/pulls/<n>/comments/<id>/replies -f body=...`), and a general comment gets `gh pr comment <n> --body ...`. Each reply says what you changed, the commit, any assumptions, and the user's options. Also tell the user in the conversation, with the PR URL.
 
 ### Ask as few questions as possible
 
