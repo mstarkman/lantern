@@ -3,7 +3,13 @@
 admin:
   email_address: me@markstarkman.com
   password_digest: <%= password_digest %>
+  admin: true
 
 member:
   email_address: member@markstarkman.com
   password_digest: <%= password_digest %>
+
+invitee:
+  email_address: invitee@example.com
+  password_digest: <%= BCrypt::Password.create("placeholderAa!12") %>
+  invitation_sent_at: <%= 1.day.ago %>

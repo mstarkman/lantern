@@ -3,8 +3,9 @@
 # run `bin/rails db:seed` as often as you like.
 return unless Rails.env.development?
 
-%w[me@markstarkman.com member@markstarkman.com].each do |email_address|
-  User.find_or_create_by!(email_address: email_address) do |user|
-    user.password = user.password_confirmation = "Foobarbaz!12"
+{ "me@markstarkman.com" => true, "member@markstarkman.com" => false }.each do |email_address, admin|
+  user = User.find_or_create_by!(email_address: email_address) do |new_user|
+    new_user.password = new_user.password_confirmation = "Foobarbaz!12"
   end
+  user.update!(admin: admin)
 end

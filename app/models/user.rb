@@ -8,6 +8,33 @@ class User < ApplicationRecord
     format: { with: URI::MailTo::EMAIL_REGEXP }
   validate :password_meets_rules, unless: -> { password.nil? }
 
+  scope :invited, -> { where.not(invitation_sent_at: nil).where(invitation_accepted_at: nil) }
+  scope :active, -> { where(invitation_sent_at: nil).or(where.not(invitation_accepted_at: nil)) }
+
+  # The token is tied to invitation_sent_at (to the microsecond, so a resend
+  # invalidates older links) and to the password salt (so setting a password
+  # makes the link single-use).
+  generates_token_for :invitation, expires_in: 7.days do
+    [ invitation_sent_at&.iso8601(6), password_salt&.last(10) ]
+  end
+
+  # A random password that meets every rule, for users who haven't accepted yet.
+  def self.placeholder_password
+    "#{SecureRandom.base58(24)}Aa!12"
+  end
+
+  def invited?
+    invitation_sent_at.present? && invitation_accepted_at.nil?
+  end
+
+  # Sets the password and marks the invitation accepted. Returns true if saved.
+  def accept_invitation(password:, password_confirmation:)
+    self.invitation_accepted_at = Time.current
+    change_password(password: password, password_confirmation: password_confirmation).tap do |saved|
+      restore_attributes([ :invitation_accepted_at ]) unless saved
+    end
+  end
+
   # Sets a new password. A blank password is rejected (has_secure_password
   # would otherwise ignore it). Returns true if saved.
   def change_password(password:, password_confirmation:)

@@ -1,6 +1,8 @@
 require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   VALID = "Foobarbaz!12"
 
   def user_with(password)
@@ -63,5 +65,35 @@ class UserTest < ActiveSupport::TestCase
     user = users(:member)
     assert user.change_password(password: "Newpassword!34", password_confirmation: "Newpassword!34")
     assert user.reload.authenticate("Newpassword!34")
+  end
+
+  test "admin defaults to false" do
+    assert_not User.new.admin?
+  end
+
+  test "invitation token expires after 7 days" do
+    token = users(:invitee).generate_token_for(:invitation)
+    travel 7.days + 1.minute
+    assert_nil User.find_by_token_for(:invitation, token)
+  end
+
+  test "accepting sets the password and is single-use" do
+    invitee = users(:invitee)
+    token = invitee.generate_token_for(:invitation)
+    assert invitee.accept_invitation(password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12")
+    assert_not invitee.reload.invited?
+    assert_nil User.find_by_token_for(:invitation, token)
+  end
+
+  test "accepting with a blank password fails and stays invited" do
+    invitee = users(:invitee)
+    assert_not invitee.accept_invitation(password: "", password_confirmation: "")
+    assert invitee.reload.invited?
+  end
+
+  test "active and invited scopes" do
+    assert_includes User.invited, users(:invitee)
+    assert_includes User.active, users(:member)
+    assert_not_includes User.active, users(:invitee)
   end
 end
