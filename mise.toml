@@ -4,10 +4,13 @@ ruby = "4.0.10"
 
 [env]
 PGDATA = "{{config_root}}/tmp/postgres"
+# Per-checkout settings written by bin/dev (PORT, PGDATA). In a git worktree
+# its PGDATA points at the main checkout's cluster, so the db:* tasks below act
+# on the shared server from any checkout. Skipped if the file doesn't exist.
+_.file = ".env"
 
 [tasks."db:start"]
-run = "pg_ctl -l {{config_root}}/tmp/postgres.log start"
+run = 'pg_ctl -l "$PGDATA.log" start'
 
 [tasks."db:stop"]
 run = "{{config_root}}/bin/db-cleanup; pg_ctl stop"
-
