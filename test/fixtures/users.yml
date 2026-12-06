@@ -6,3 +6,12 @@ sam:
   first_name: Sam
   last_name: Rivera
 
+
+# An admin (users.admin is set only from the Rails console). FakeAuthkit
+# signs in as sam, so tests that need an admin promote sam instead.
+alex:
+  workos_id: user_alex
+  email: alex@example.com
+  first_name: Alex
+  last_name: Chen
+  admin: true
