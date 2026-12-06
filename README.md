@@ -2,7 +2,7 @@
 
 Lantern is a personal budgeting tool for keeping track of our spending and planning our budget.
 
-It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, and CI are in place, but there are no domain features yet. The root page (`LandingController`, `app/views/landing/index.rb`) is a landing page that shows an example budget built from hard-coded sample data.
+It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, and CI are in place, but there are no domain features yet. The root page (`LandingController`, `app/views/landing/index.rb`) is a landing page that shows an example budget built from hard-coded sample data. Users can sign in with WorkOS (see below) and land on a placeholder home page.
 
 ## Tech stack
 
@@ -13,6 +13,7 @@ It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, an
 | Background jobs, cache, websockets | Solid Queue, Solid Cache, Solid Cable (all backed by Postgres, with no Redis) |
 | Frontend | Hotwire (Turbo + Stimulus) via importmap (no Node build step), Tailwind CSS, Propshaft |
 | UI components | [RubyUI](https://www.rubyui.com) on [Phlex](https://www.phlex.fun): components are generated into `app/components/ruby_ui/` and edited there |
+| Sign-in | [WorkOS AuthKit](https://workos.com/docs/authkit) via the `workos` gem (sign-in and sign-out only) |
 | Tests | Minitest with fixtures; system tests use Selenium with headless Chrome |
 | Lint / security | RuboCop (rails-omakase style), Brakeman, bundler-audit, importmap audit |
 
@@ -61,6 +62,32 @@ On each run, `bin/dev`:
 - prints the URL it serves on.
 
 Stopping Postgres, either with Ctrl-C on `bin/dev` or with `mise run db:stop`, runs `bin/db-cleanup`. It drops those extra worktree and parallel-test databases and keeps `lantern_development` and `lantern_test`. Databases that are still in use are skipped.
+
+## Sign-in with WorkOS
+
+Lantern signs people in with [WorkOS AuthKit](https://workos.com/docs/authkit), using the `workos` gem. Lantern only signs users in and out. It has no users table: accounts live in WorkOS. AuthKit hosts the sign-in page. Lantern starts sign-in at `/auth/login`, receives WorkOS's redirect at `/auth/callback`, and signs out with `DELETE /auth/logout`. After sign-in, users land on `/home`.
+
+The "Lantern" AuthKit application in the WorkOS **Staging** environment has these URLs registered for local development:
+
+| WorkOS setting | Value |
+| --- | --- |
+| Redirect URIs | `http://localhost:3000/auth/callback` (default), `http://localhost:*/auth/callback` (worktree ports) |
+| Sign-out URIs | `http://localhost:3000/` (default), `http://localhost:*/` |
+| Initiate login URI | `http://localhost:3000/auth/login` |
+
+The sign-in page is hosted by WorkOS and branded there (name, colors, theme) to match Lantern. When you change Lantern's theme, update that branding too; `app/components/CLAUDE.md` lists the current values and how to change them.
+
+Production needs its own AuthKit application in the WorkOS Production environment, with `https://` URLs for the deployed host (WorkOS rejects `http` and `localhost` there).
+
+To sign in locally, add these to the main checkout's `.env`. `bin/setup-env` copies them into each new worktree's `.env`; for a worktree that already has a `.env`, add them there yourself.
+
+```sh
+WORKOS_API_KEY=sk_test_...                       # a Staging API key, from the WorkOS dashboard
+WORKOS_CLIENT_ID=client_01M94CTKEMQ71EYVZEH7G86XN5   # the Lantern application's client ID (Staging)
+WORKOS_COOKIE_PASSWORD=...                       # at least 32 bytes: ruby -rsecurerandom -e 'puts SecureRandom.base64(32)'
+```
+
+Restart `bin/dev` after changing `.env`. Pages that don't need a signed-in user work without these settings. `/auth/login` raises `Lantern::Auth::Authkit::NotConfigured`, naming what's missing, until they're set. Tests never call WorkOS (see `test/CLAUDE.md`).
 
 ## Running tests and checks
 
