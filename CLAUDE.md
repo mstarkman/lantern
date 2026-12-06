@@ -8,7 +8,7 @@ Lantern is a personal budgeting tool for tracking spending and planning a budget
 
 ## Authentication
 
-Every controller requires sign-in (the `Authentication` concern, included in `ApplicationController`) unless it calls `allow_unauthenticated_access`. Controllers for signed-in pages inherit `SignedInController`, which uses the App layout. There is no sign-up, and none should be added: the app is invite-only.
+Every controller requires sign-in (the `Authentication` concern, included in `ApplicationController`) unless it calls `allow_unauthenticated_access`. Controllers for signed-in pages inherit `SignedInController`, which uses the App layout. There is no sign-up, and none should be added: the app is invite-only. Sign-in accepts only active users (`User.active`): invited users must accept their invitation first.
 
 ## Stack
 
