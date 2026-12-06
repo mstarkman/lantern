@@ -117,7 +117,7 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
 **4. Coolify resources**
 
 - [ ] Create a project with a production environment.
-- [ ] Add a PostgreSQL database resource, version 18 to match development. Keep it private (no public port). Note its internal connection details for the app's environment variables. PostgreSQL 18's Docker image keeps its data in a different folder from earlier versions, so restart the database once and check that a test table survives. If it doesn't, the data volume is mounted in the wrong place.
+- [ ] Add a PostgreSQL database resource, version 18 to match development. Keep it private (no public port). Note its internal connection details for the app's environment variables. PostgreSQL 18's Docker image keeps its data in a different folder from earlier versions, so check that the data lands in Coolify's volume. In the database container's terminal, run `psql -U <user> -c 'show data_directory'`. The path it prints must sit inside the mount path shown in the resource's storage settings. If it doesn't, the data lives in a throwaway volume and is lost when the container is recreated.
 - [ ] Add the application from the GitHub repo:
   - build pack **Dockerfile**;
   - **Ports Exposes** `80`;
@@ -127,6 +127,8 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
   - `RAILS_MASTER_KEY`: the contents of `config/master.key`, which is never committed;
   - the database variables from step 3;
   - `SOLID_QUEUE_IN_PUMA=1`, so Puma also runs the Solid Queue worker that sends invitation and reset emails.
+
+  Redeploy after changing a variable, so the running container picks it up.
 - [ ] Add persistent storage mounted at `/rails/storage`, for files the app uploads with Active Storage. Nothing uses uploads yet, but without the volume they would be lost on every deploy. The container runs as user 1000 (`rails`), so the volume must be writable by uid 1000. Database backups don't include this volume.
 - [ ] At the email provider:
   - verify `markstarkman.com` as a sending domain (mail is sent from `no-reply@markstarkman.com`). Add the SPF and DKIM records it gives you, and a DMARC record of your own. If the domain already has an SPF record, add the provider to it, because a second SPF record breaks SPF for the whole domain;
@@ -143,10 +145,10 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
   User.create!(email_address: "me@markstarkman.com", password: IO.console.getpass("Password: "), admin: true)
   ```
 
-  `getpass` reads the password without echoing it, so it isn't saved in the console's history. It must be at least 12 characters, with an uppercase letter, a lowercase letter, a special character and at least 2 digits.
-- [ ] Sign in, invite another address you own, and confirm the email arrives with a link on the app's domain.
+  `getpass` reads the password without echoing it, so it isn't saved in the console's history. It must be at least 12 characters, with an uppercase letter, a lowercase letter, a special character and at least 2 digits. If `IO.console` is `nil` (the terminal has no TTY), create the user with `password: SecureRandom.hex(16) + "aA1!2"` instead, then set your real password through "Forgot password" on the sign-in page.
+- [ ] Once the SMTP credentials PR from step 4 has deployed, sign in, invite another address you own, and confirm the email arrives with a link on the app's domain.
 - [ ] Schedule daily database backups to the S3 storage from step 1. Make sure the schedule includes `lantern_production`, which holds the real data; the cache, queue and cable databases can be rebuilt. A local backup alone doesn't survive losing the server.
-- [ ] Prove the backups work: restore the latest `lantern_production` backup into a scratch database and check that `users` has your admin row.
+- [ ] Prove the backups work. Download the latest `lantern_production` backup and load it into a scratch database with `pg_restore` (for example in the database container's terminal). Check that `users` has your admin row, then drop the scratch database.
 - [ ] Turn on Coolify's notifications for failed deploys and health checks. Add an outside uptime check on `https://<app-domain>/up`.
 
 ## Working with Claude Code
