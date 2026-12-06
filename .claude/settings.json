@@ -2,6 +2,9 @@
   "permissions": {
     "allow": [
       "mcp__ruby-ui"
+    ],
+    "ask": [
+      "mcp__workos"
     ]
   }
 }
