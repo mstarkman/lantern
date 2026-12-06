@@ -18,25 +18,24 @@ Lantern is a personal budgeting tool for tracking spending and planning a budget
 - **The sign-in page is styled in WorkOS, not in this repo.** When you change Lantern's colors, theme, corner radius, font, name or logo (`app/assets/tailwind/application.css`, `public/icon.*`), update the WorkOS branding to match in the same piece of work. The steps and the current values are under "Styling" in `app/components/CLAUDE.md`.
 - Tests are always written with Minitest (Rails' default test framework) and fixtures, never RSpec or any other framework. See `test/CLAUDE.md` for test conventions.
 
-## Workflow: worktree → PR → link
+## Workflow: branch → PR → link
 
 Every piece of work goes through a pull request that the user reviews and merges. Never commit directly to `main`, and never merge a PR yourself.
 
-1. **Work in a git worktree, not the main checkout.** Use the EnterWorktree tool if you have it. Otherwise run `git worktree add .claude/worktrees/<branch> -b <branch> <base>`, where `<base>` is `main`, or the parent PR's branch when stacking (see "Prefer PR stacks"). Name branches `issue-<number>-<short-slug>` when there's a GitHub issue, and `<short-slug>` otherwise. Then, inside the new worktree, run `bin/setup-env && bin/rails db:prepare` to write its `.env` and create its databases.
-2. **Database and server in a worktree:** just run `bin/dev`, in the worktree as in the main checkout. It runs `bin/setup-env`, which writes the checkout's `.env` (gitignored) if it's missing: `PORT` (3000 in the main checkout, 3001-3999 in a worktree, see `lib/dev/port.rb`) and `PGDATA` (always the main checkout's `tmp/postgres`, so every checkout shares one Postgres server). It starts that server if needed and runs `bin/rails db:prepare` for the worktree's own databases (`lantern_development_<hash>`, `lantern_test_<hash>`, see `lib/database/suffix.rb`). foreman and mise both load `.env`, so `mise run db:start`/`db:stop` act on the shared server from any checkout. Never run `initdb` by hand.
-3. **Finish the work**, including the checks in "Before you call work done or commit" and the doc updates in "Keeping docs current".
-4. **Push the branch and open a PR** with `gh pr create --base <base>`. The description must include:
+1. **Work on a branch in the main checkout.** Don't use git worktrees. Run `git switch -c <branch> <base>`, where `<base>` is `main`, or the parent PR's branch when stacking (see "Prefer PR stacks"). Name branches `issue-<number>-<short-slug>` when there's a GitHub issue, and `<short-slug>` otherwise. If the working tree has uncommitted changes that aren't yours, stop and ask before switching branches.
+2. **Finish the work**, including the checks in "Before you call work done or commit" and the doc updates in "Keeping docs current".
+3. **Push the branch and open a PR** with `gh pr create --base <base>`. The description must include:
    - **Summary:** what changed and why.
    - **Assumptions and options:** every decision you made on the user's behalf (see below), what you chose, and the alternatives they can ask for instead.
    - **Verification:** which checks you ran and their results.
    - **Docs:** which docs you updated, or that none needed it.
-5. **End by giving the user the PR URL.**
+4. **End by giving the user the PR URL.**
 
 ### Prefer PR stacks
 
 Keep every PR small enough to review in a few minutes: one concern per PR. When a task has more than one concern (a fix plus a follow-up feature, a refactor plus the change that needs it, a code change plus an unrelated docs change), split it into a stack of PRs instead of one large PR.
 
-- **Build the stack:** branch each PR from the one below it (`git worktree add .claude/worktrees/<child> -b <child> <parent-branch>`) and open it with `gh pr create --base <parent-branch>`, so its diff shows only its own change. The bottom PR targets `main`.
+- **Build the stack:** branch each PR from the one below it (`git switch -c <child> <parent-branch>`) and open it with `gh pr create --base <parent-branch>`, so its diff shows only its own change. The bottom PR targets `main`.
 - **Say it's stacked:** start the description with `> **Stacked on #<parent>.** Review and merge #<parent> first.` In your final message, list every PR URL in merge order, bottom first.
 - **Keep each PR passing on its own:** run the checks in "Before you call work done or commit" in every branch of the stack, not only the top one.
 - **Don't rewrite pushed branches.** Never force-push or rebase a branch that's already pushed. To bring in changes from `main` or a parent branch, merge it in (`git merge <parent-branch>`) and push normally. Rebase only a branch that hasn't been pushed yet.
@@ -45,7 +44,7 @@ Keep every PR small enough to review in a few minutes: one concern per PR. When 
 
 ### Responding to PR review comments
 
-Read every comment with `gh pr view <n> --comments` and the inline ones with `gh api repos/{owner}/{repo}/pulls/<n>/comments`. Make the changes in the PR's worktree and run the checks again. Push to the same branch, and update the PR description if its summary or assumptions changed. Then reply on the PR to each comment you acted on: an inline comment gets a reply in its thread (`gh api repos/{owner}/{repo}/pulls/<n>/comments/<id>/replies -f body=...`), and a general comment gets `gh pr comment <n> --body ...`. Each reply says what you changed, the commit, any assumptions, and the user's options. Also tell the user in the conversation, with the PR URL.
+Read every comment with `gh pr view <n> --comments` and the inline ones with `gh api repos/{owner}/{repo}/pulls/<n>/comments`. Check out the PR's branch (`git switch <branch>`), make the changes, and run the checks again. Push to the same branch, and update the PR description if its summary or assumptions changed. Then reply on the PR to each comment you acted on: an inline comment gets a reply in its thread (`gh api repos/{owner}/{repo}/pulls/<n>/comments/<id>/replies -f body=...`), and a general comment gets `gh pr comment <n> --body ...`. Each reply says what you changed, the commit, any assumptions, and the user's options. Also tell the user in the conversation, with the PR URL.
 
 ### Ask as few questions as possible
 
@@ -56,13 +55,13 @@ Only ask before proceeding when a wrong guess would be expensive or hard to undo
 ## Where code goes: domain in `app/`, infrastructure in `lib/`
 
 - Domain code (budgets, transactions, anything the user sees as a feature) goes in `app/` and follows normal Rails conventions.
-- Infrastructure code (database setup, environment detection, plumbing for outside services, dev and ops helpers) always goes in `lib/<area>/<name>.rb`, namespaced under `Lantern`. Use nested `module` and `class` blocks, not the compact `Lantern::Database::Suffix` form:
+- Infrastructure code (database setup, environment detection, plumbing for outside services, dev and ops helpers) always goes in `lib/<area>/<name>.rb`, namespaced under `Lantern`. Use nested `module` and `class` blocks, not the compact `Lantern::Auth::Authkit` form:
 
   ```ruby
-  # lib/database/suffix.rb
+  # lib/auth/authkit.rb
   module Lantern
-    module Database
-      class Suffix
+    module Auth
+      class Authkit
   ```
 
 - `lib/` is the root of the `Lantern` namespace (`config/application.rb`), so don't create a `lib/lantern/` directory. See `lib/CLAUDE.md` for details.
@@ -75,8 +74,7 @@ Default to writing the code yourself with Ruby, Rails, and the gems already in t
 
 ```sh
 bin/setup                 # install gems, db:prepare, then start bin/dev (--skip-server to skip, --reset to reset the db)
-bin/setup-env             # write this checkout's .env (PORT, PGDATA, plus WORKOS_* copied from the main checkout) if missing; run after `git worktree add`
-bin/dev                   # foreman with Procfile.dev: rails server, tailwindcss:watch, Postgres; any checkout (settings in .env)
+bin/dev                   # foreman with Procfile.dev: rails server (port 3000), tailwindcss:watch, Postgres
 bin/rails g ruby_ui:component Card Badge   # copy RubyUI components into app/components/ruby_ui
 bin/ci                    # local CI pipeline (config/ci.rb): setup, rubocop, audits, brakeman, tests, seeds; no system tests
 
@@ -93,10 +91,7 @@ bin/importmap audit       # JS dependency audit
 
 ## Local database
 
-Ruby and Postgres are managed by mise (`mise.toml`), which sets `PGDATA` to `tmp/postgres` and then loads the checkout's `.env` (written by `bin/setup-env`, see the workflow above), whose `PGDATA` is the main checkout's `tmp/postgres`. Postgres runs from the main checkout's `tmp/postgres` with trust auth for `$USER`. Start it with `bin/dev`, or on its own with `mise run db:start` (stop it with `mise run db:stop`). Every test and `bin/rails db:*` command needs it running. Check with `pgrep -fl "postgres -D"`.
-
-- **Per-checkout database names:** set in `lib/database/suffix.rb` (`Lantern::Database::Suffix`). The main checkout uses `lantern_development`/`lantern_test`. A git worktree appends `_` plus the first 8 hex characters of the SHA-256 of its directory name (e.g. `lantern_test_3f2a9c1e`). `LANTERN_DB_SUFFIX` replaces the directory name as the value that gets hashed, and setting it empty turns the suffix off. To see which database a checkout uses, run `bin/rails runner 'puts ActiveRecord::Base.connection_db_config.database'`.
-- **Cleanup:** stopping Postgres (Ctrl-C on `bin/dev`, via `bin/db-server`, or `mise run db:stop`) runs `bin/db-cleanup`. It drops every `lantern_development_*`, `lantern_test_*` and `lantern_test-<n>` database that has no open connections, and keeps the two default databases.
+Ruby and Postgres are managed by mise (`mise.toml`), which sets `PGDATA` to `tmp/postgres` and loads `.env` (gitignored, holds the `WORKOS_*` settings). Postgres runs from `tmp/postgres` with trust auth for `$USER`, and the databases are `lantern_development` and `lantern_test`. Start it with `bin/dev`, or on its own with `mise run db:start` (stop it with `mise run db:stop`). Every test and `bin/rails db:*` command needs it running. Check with `pgrep -fl "postgres -D"`. Never run `initdb` by hand: `bin/dev` does it on first run.
 
 ## Before you call work done or commit
 

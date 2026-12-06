@@ -21,5 +21,5 @@ Always use Minitest. Test classes subclass `ActiveSupport::TestCase`, `ActionDis
 - System tests go in `test/system/`, subclass `ApplicationSystemTestCase`, and run under Selenium with headless Chrome at 1400x1400. `bin/rails test` skips them, so run `bin/rails test:system` separately. Screenshots from failures are saved to `tmp/screenshots/`.
 - `test/application_system_test_case.rb` patches Capybara's Chrome reset (`ClearAppOriginOnReset`) because Capybara 3.40 sends a `*` origin that Chrome 158+ rejects. `test/system/browser_reset_test.rb` covers it. Remove both once a Capybara release fixes the reset.
 - Tests for app-wide settings in `config/application.rb` go in `test/config/` (e.g. `image_processing_test.rb`).
-- Tests for initializers go in `test/initializers/` (e.g. `generators_test.rb`). Tests for `lib/` code mirror its path: `lib/database/suffix.rb` → `test/lib/database/suffix_test.rb`, with class `Lantern::Database::SuffixTest`.
+- Tests for initializers go in `test/initializers/` (e.g. `generators_test.rb`). Tests for `lib/` code mirror its path: `lib/auth/authkit.rb` → `test/lib/auth/authkit_test.rb`, with class `Lantern::Auth::AuthkitTest`.
 - Name test files after their subject (`app/models/foo.rb` → `test/models/foo_test.rb`).

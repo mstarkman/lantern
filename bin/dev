@@ -1,16 +1,8 @@
 #!/usr/bin/env sh
 # Starts the app for development with foreman (Procfile.dev): the Rails
-# server, Tailwind in watch mode, and the local Postgres server. Run it in the
-# main checkout or in any git worktree; each gets its own settings.
-#
-# Settings (PORT, PGDATA) live in .env in the checkout's root, written by
-# bin/setup-env if it's missing; see that script. Every checkout shares one
-# Postgres server but still gets its own databases (lib/database/suffix.rb).
-#
-# Postgres: if the server for PGDATA is already running, bin/dev uses it. If
-# not, the checkout that owns PGDATA runs it as foreman's `db` process
-# (stopped, with cleanup, on Ctrl-C), and any other checkout starts it in the
-# background, where it keeps running until `mise run db:stop`.
+# server, Tailwind in watch mode, and the local Postgres server in
+# tmp/postgres. If Postgres is already running (e.g. from `mise run db:start`),
+# bin/dev uses it instead of starting its own.
 set -e
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -21,45 +13,23 @@ if ! gem list foreman -i --silent; then
   gem install foreman
 fi
 
-bin/setup-env
-
-set -a
-. ./.env
-set +a
-PORT="${PORT:-3000}"
-PGDATA="${PGDATA:-$root/tmp/postgres}"
-
-# Initialize the Postgres cluster on first run
-if [ ! -d "$PGDATA" ]; then
-  echo "Initializing Postgres data directory in $PGDATA..."
-  initdb -D "$PGDATA" -U "$USER" --auth=trust >/dev/null
+# Initialize the local Postgres cluster on first run
+if [ ! -d tmp/postgres ]; then
+  echo "Initializing Postgres data directory in tmp/postgres..."
+  initdb -D tmp/postgres -U "$USER" --auth=trust >/dev/null
 fi
 
-formation=""
-if pg_ctl -D "$PGDATA" status >/dev/null 2>&1; then
-  echo "Using the Postgres server that is already running ($PGDATA)."
-  formation="all=1,db=0"
-elif [ "$PGDATA" != "$root/tmp/postgres" ]; then
-  echo "Starting Postgres in the background ($PGDATA). Stop it with: mise run db:stop"
-  pg_ctl -D "$PGDATA" -l "$PGDATA.log" -w start >/dev/null
-  formation="all=1,db=0"
-fi
-
-# With the server already up, create or migrate this checkout's databases, so
-# a new worktree needs no separate setup step.
-if [ -n "$formation" ]; then
-  bin/rails db:prepare
-fi
-
-echo "Serving on http://localhost:$PORT"
+# Default to port 3000 if not specified
+export PORT="${PORT:-3000}"
 
 # Let the debug gem allow remote connections,
 # but avoid loading until `debugger` is called
 export RUBY_DEBUG_OPEN="true"
 export RUBY_DEBUG_LAZY="true"
 
-if [ -n "$formation" ]; then
-  exec foreman start -f Procfile.dev -m "$formation" "$@"
+if pg_ctl -D tmp/postgres status >/dev/null 2>&1; then
+  echo "Using the Postgres server that is already running."
+  exec foreman start -f Procfile.dev -m "all=1,db=0" "$@"
 else
   exec foreman start -f Procfile.dev "$@"
 fi

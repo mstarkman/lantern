@@ -12,8 +12,8 @@ module Lantern
     config.load_defaults 8.1
 
     # lib/ holds infrastructure code, all under the Lantern namespace:
-    # lib/database/suffix.rb defines Lantern::Database::Suffix. This replaces
-    # `config.autoload_lib`, which would expect a top-level Database::Suffix.
+    # lib/auth/authkit.rb defines Lantern::Auth::Authkit. This replaces
+    # `config.autoload_lib`, which would expect a top-level Auth::Authkit.
     # Add to the ignore list any lib subdirectory that doesn't contain .rb
     # files, or that shouldn't be reloaded or eager loaded.
     Rails.autoloaders.main.push_dir(root.join("lib"), namespace: Lantern)
