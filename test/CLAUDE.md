@@ -12,6 +12,12 @@ Always use Minitest. Test classes subclass `ActiveSupport::TestCase`, `ActionDis
   - `Minitest::Mock` and `Object#stub` now live in the separate `minitest-mock` gem, which isn't installed. It was deliberately left out. Only propose it if the `define_singleton_method`/`ensure` pattern starts repeating across many tests, and ask the user before adding it. It's still Minitest, so it doesn't break the Minitest-only rule.
 - **HTTP to outside services:** wrap the call in a class of our own and give tests a fake of that class. Don't stub at the network level.
 
+## Signing in
+
+- Fixtures: `users(:admin)` (me@markstarkman.com) and `users(:member)` (member@markstarkman.com). Both have the password `Foobarbaz!12`.
+- Integration tests: `sign_in_as(user)` and `sign_out` from `test/test_helpers/session_test_helper.rb`.
+- System tests: `sign_in_through_form(email)` (password defaults to `Foobarbaz!12`), defined in `test/application_system_test_case.rb`.
+
 ## General
 
 - All fixtures in `test/fixtures/*.yml` load for every test (`fixtures :all` in `test/test_helper.rb`).
