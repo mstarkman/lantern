@@ -1,0 +1,8 @@
+# sam is FakeAuthkit's user (test/support/fake_authkit.rb): signing in
+# through it finds this row by workos_id.
+sam:
+  workos_id: user_sam
+  email: sam@example.com
+  first_name: Sam
+  last_name: Rivera
+

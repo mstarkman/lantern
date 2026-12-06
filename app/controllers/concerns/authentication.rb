@@ -1,7 +1,8 @@
 # Who is signed in, from the WorkOS sealed session in the wos_session
 # cookie. Included in ApplicationController, so every controller and view
-# can call current_user and signed_in?. Lantern keeps no user records: the
-# user is the Hash WorkOS returned at sign-in ("email", "first_name", ...).
+# can call current_user and signed_in?. current_user is the local User whose
+# workos_id is the session's user, created from the session's WorkOS profile
+# the first time that user signs in (User.for_workos_profile).
 module Authentication
   extend ActiveSupport::Concern
 
@@ -20,7 +21,7 @@ module Authentication
 
     result = authkit.authenticate(cookies[SESSION_COOKIE])
     write_session_cookie(result.sealed_session) if result&.sealed_session
-    @current_user = result&.user
+    @current_user = result && User.for_workos_profile(result.user)
   end
 
   def signed_in? = current_user.present?

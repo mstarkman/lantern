@@ -5,7 +5,7 @@
 class Views::Home::Show < Views::Base
   include Phlex::Rails::Helpers::ContentFor
 
-  # user: the signed-in user's WorkOS profile (a Hash with string keys).
+  # user: the signed-in User.
   def initialize(user:)
     @user = user
   end
@@ -32,5 +32,5 @@ class Views::Home::Show < Views::Base
 
   private
 
-  def name = @user["first_name"].presence || @user["email"]
+  def name = @user.first_name.presence || @user.email
 end
