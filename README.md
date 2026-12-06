@@ -75,6 +75,8 @@ The "Lantern" AuthKit application in the WorkOS **Staging** environment has thes
 | Sign-out URIs | `http://localhost:3000/` (default), `http://localhost:*/` |
 | Initiate login URI | `http://localhost:3000/auth/login` |
 
+The sign-in page is hosted by WorkOS and branded there (name, colors, theme) to match Lantern. When you change Lantern's theme, update that branding too; `app/components/CLAUDE.md` lists the current values and how to change them.
+
 Production needs its own AuthKit application in the WorkOS Production environment, with `https://` URLs for the deployed host (WorkOS rejects `http` and `localhost` there).
 
 To sign in locally, add these to the main checkout's `.env`. `bin/setup-env` copies them into each new worktree's `.env`; for a worktree that already has a `.env`, add them there yourself.

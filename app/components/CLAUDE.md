@@ -23,3 +23,32 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 
 - Theme colors are CSS variables in `app/assets/tailwind/application.css` (`--primary`, `--muted`, etc., with `.dark` overrides). Use the semantic classes (`bg-primary`, `text-muted-foreground`) rather than raw Tailwind colors, so the theme stays consistent.
 - Classes passed to a component (`Card(class: "p-8")`) are merged with its defaults by `tailwind_merge`, so a caller's class wins over a conflicting default.
+
+### Keep the WorkOS sign-in page in step
+
+Sign-in happens on a page WorkOS hosts (AuthKit), so this repo's CSS doesn't reach it. Its branding is stored in WorkOS. When a change touches Lantern's look (theme variables in `app/assets/tailwind/application.css`, `--radius`, the font, the app name, or `public/icon.*`), update the WorkOS branding in the same piece of work and say so in the PR. Skip it for changes that don't affect those values.
+
+How to update it, with the WorkOS MCP server (`.mcp.json`, server `workos`):
+
+1. Read the current branding: `query` with `operation: "environmentAppBranding"`, `environment_id: "environment_01M94CPF0ZDN1PA9AKBP6VBFWB"` (Staging).
+2. Write the new values: `mutate` with `operation: "updateAppBranding"`, the same `environment_id`, and `variables` holding `id: "app_branding_01M94CPF1WMWQVQS3AWSGPXNNZ"`, `environmentId: "environment_01M94CPF0ZDN1PA9AKBP6VBFWB"`, and only the fields that change. Colors are hex strings, so convert the `oklch(...)` values to hex.
+3. Read it back (step 1) to confirm, then update the table below.
+4. Branding applies to the whole Staging environment, not only the Lantern app. Production, once it exists, has its own branding to update the same way.
+
+Current WorkOS branding and the theme values it mirrors:
+
+| WorkOS field | Value | Lantern source |
+| --- | --- | --- |
+| `displayName` | `Lantern` | app name |
+| `authkitSignInHeadingText` | `Sign in to Lantern` | app name |
+| `theme` | `System` | light/dark follows the OS, as `.dark` does |
+| `radius` | `Medium` | `--radius: 0.625rem` |
+| `lightPageBackgroundColor` | `#ffffff` | `--background` (light) |
+| `lightButtonBackgroundColor` / `lightLinkColor` | `#171717` | `--primary` (light) |
+| `lightButtonForegroundColor` | `#fafafa` | `--primary-foreground` (light) |
+| `darkPageBackgroundColor` | `#0a0a0a` | `--background` (dark) |
+| `darkButtonBackgroundColor` / `darkLinkColor` | `#fafafa` | `--primary` (dark) |
+| `darkButtonForegroundColor` | `#171717` | `--primary-foreground` (dark) |
+| font, logo, favicon | WorkOS defaults (not set) | |
+
+Logos and favicons are images: upload one with `createAppBrandingAsset` and pass the returned path to the matching `*Path` field, or upload it in the WorkOS dashboard.
