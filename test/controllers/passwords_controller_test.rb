@@ -6,7 +6,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
   test "new" do
     get new_password_path
     assert_response :success
-    assert_select "[data-slot=card-title], h3, h2", /Reset your password/
+    assert_select "head title", "Reset your password · Lantern"
     assert_select "form[action='#{passwords_path}'] input[type=email][name=email_address]"
     assert_select "form button[type=submit]", "Send reset link"
   end

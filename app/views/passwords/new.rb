@@ -15,6 +15,7 @@ class Views::Passwords::New < Views::Base
             FormFieldLabel(for: "email_address") { "Email address" }
             Input(type: :email, id: "email_address", name: "email_address", required: true,
                   autofocus: true, autocomplete: "username")
+            FormFieldError()
           end
           Button(type: :submit, class: "w-full") { "Send reset link" }
         end
