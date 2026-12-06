@@ -33,6 +33,7 @@ Every piece of work goes through a pull request that the user reviews and merges
 
 Keep every PR small enough to review in a few minutes: one concern per PR. When a task has more than one concern (a fix plus a follow-up feature, a refactor plus the change that needs it, a code change plus an unrelated docs change), split it into a stack of PRs instead of one large PR.
 
+- **Designs go first:** when the work has a design doc or implementation plan (e.g. `docs/superpowers/specs/*.md` and `docs/superpowers/plans/*.md`), always put them alone in the bottom PR of the stack, targeting `main`, so the user can review and merge the design before any code. Every code PR stacks on top of it. Never include design docs in a code PR.
 - **Build the stack:** branch each PR from the one below it (`git switch -c <child> <parent-branch>`) and open it with `gh pr create --base <parent-branch>`, so its diff shows only its own change. The bottom PR targets `main`.
 - **Say it's stacked:** start the description with `> **Stacked on #<parent>.** Review and merge #<parent> first.` In your final message, list every PR URL in merge order, bottom first.
 - **Keep each PR passing on its own:** run the checks in "Before you call work done or commit" in every branch of the stack, not only the top one.
