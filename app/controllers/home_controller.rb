@@ -1,7 +1,5 @@
-# The app's home page. It is public for now; sign-in will be required in the next task.
-class HomeController < ApplicationController
-  allow_unauthenticated_access
-
+# The app's home page. It requires sign-in (see SignedInController).
+class HomeController < SignedInController
   def show
     render Views::Home::Show.new
   end

@@ -3,6 +3,9 @@
 # The layout for pages anyone can see, such as the landing page.
 # ApplicationController uses it by default.
 class Components::Layouts::Public < Components::Layouts::Base
+  extend Phlex::Rails::HelperMacros
+  register_value_helper :authenticated?
+
   private
 
   def page(&)
@@ -20,6 +23,11 @@ class Components::Layouts::Public < Components::Layouts::Base
       end
       nav(class: "flex items-center gap-2") do
         Link(href: root_path(anchor: "how-it-works"), variant: :ghost) { "How it works" }
+        if authenticated?
+          Link(href: home_path, variant: :primary) { "Open Lantern" }
+        else
+          Link(href: new_session_path, variant: :primary) { "Sign in" }
+        end
       end
     end
   end
