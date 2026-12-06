@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-# The layout for pages anyone can see, such as the landing page. Its header
-# offers "Sign in", or a way back into the app for a signed-in user.
+# The layout for pages anyone can see, such as the landing page.
 # ApplicationController uses it by default.
 class Components::Layouts::Public < Components::Layouts::Base
   private
@@ -21,12 +20,6 @@ class Components::Layouts::Public < Components::Layouts::Base
       end
       nav(class: "flex items-center gap-2") do
         Link(href: root_path(anchor: "how-it-works"), variant: :ghost) { "How it works" }
-        if signed_in?
-          Link(href: home_path, variant: :primary) { "Open Lantern" }
-        else
-          # Sign-in leaves the site for WorkOS, so skip Turbo's fetch.
-          Link(href: sign_in_path, variant: :primary, data: { turbo: "false" }) { "Sign in" }
-        end
       end
     end
   end

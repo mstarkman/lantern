@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). There are no domain models yet. The routes are the `/up` health check, the public landing page at `/` (`LandingController#index`, rendering `app/views/landing/index.rb`, whose example budget is hard-coded sample data), sign-in and sign-out under `/auth/*` (`SessionsController`), and the signed-in home page at `/home` (`HomeController#show`).
+Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). There are no domain models yet. The routes are the `/up` health check, the public landing page at `/` (`LandingController#index`, rendering `app/views/landing/index.rb`, whose example budget is hard-coded sample data), and the home page at `/home` (`HomeController#show`, a placeholder that is public until sign-in exists).
 
 ## Stack
 
@@ -14,8 +14,6 @@ Lantern is a personal budgeting tool for tracking spending and planning a budget
 - Tailwind via `tailwindcss-rails` (sources in `app/assets/tailwind`, output in `app/assets/builds`). Assets are served by Propshaft.
 - UI components come from RubyUI (https://www.rubyui.com), built on Phlex (`phlex-rails`). Build every view and UI element from RubyUI components. See `app/components/CLAUDE.md` before adding or changing a component or Phlex view. The `ruby-ui` MCP server in `.mcp.json` documents each component's API.
 - Images: Active Storage variants use libvips only (`image_processing` + `ruby-vips`, `config.active_storage.variant_processor = :vips`). Don't add `mini_magick`. libvips comes from the `Dockerfile` (production), `.github/workflows/ci.yml` (CI: `ruby-vips` loads libvips at boot, so every job that boots Rails must install it; `scan_js`, `test` and `system-test` do), and `bin/setup` (local: it checks that libvips loads and runs `brew install vips` on macOS if not). `test/config/image_processing_test.rb` fails if any of these is missing.
-- Sign-in: WorkOS AuthKit through the `workos` gem, sign-in and sign-out only. Lantern has no users table and manages no users: the signed-in user is the WorkOS profile inside the sealed session in the `wos_session` cookie (`current_user` returns that Hash, with string keys). `lib/auth/authkit.rb` (`Lantern::Auth::Authkit`) is the only code that calls WorkOS, and `app/controllers/concerns/authentication.rb` provides `current_user`, `signed_in?` and `require_sign_in`. A controller for signed-in pages inherits `AuthenticatedController`; any other controller inherits `ApplicationController` and is public. Settings are `WORKOS_API_KEY`, `WORKOS_CLIENT_ID` and `WORKOS_COOKIE_PASSWORD` in `.env`. The redirect, sign-out and initiate-login URLs are registered on the "Lantern" AuthKit application in WorkOS, so changing a path under `/auth/*` or `/` means changing it there too. See "Sign-in with WorkOS" in `README.md`.
-- **The sign-in page is styled in WorkOS, not in this repo.** When you change Lantern's colors, theme, corner radius, font, name or logo (`app/assets/tailwind/application.css`, `public/icon.*`), update the WorkOS branding to match in the same piece of work. The steps and the current values are under "Styling" in `app/components/CLAUDE.md`.
 - Tests are always written with Minitest (Rails' default test framework) and fixtures, never RSpec or any other framework. See `test/CLAUDE.md` for test conventions.
 
 ## Workflow: branch → PR → link
@@ -55,13 +53,13 @@ Only ask before proceeding when a wrong guess would be expensive or hard to undo
 ## Where code goes: domain in `app/`, infrastructure in `lib/`
 
 - Domain code (budgets, transactions, anything the user sees as a feature) goes in `app/` and follows normal Rails conventions.
-- Infrastructure code (database setup, environment detection, plumbing for outside services, dev and ops helpers) always goes in `lib/<area>/<name>.rb`, namespaced under `Lantern`. Use nested `module` and `class` blocks, not the compact `Lantern::Auth::Authkit` form:
+- Infrastructure code (database setup, environment detection, plumbing for outside services, dev and ops helpers) always goes in `lib/<area>/<name>.rb`, namespaced under `Lantern`. Use nested `module` and `class` blocks, not the compact `Lantern::BankImport::CsvReader` form:
 
   ```ruby
-  # lib/auth/authkit.rb
+  # lib/bank_import/csv_reader.rb
   module Lantern
-    module Auth
-      class Authkit
+    module BankImport
+      class CsvReader
   ```
 
 - `lib/` is the root of the `Lantern` namespace (`config/application.rb`), so don't create a `lib/lantern/` directory. See `lib/CLAUDE.md` for details.
@@ -91,7 +89,7 @@ bin/importmap audit       # JS dependency audit
 
 ## Local database
 
-Ruby and Postgres are managed by mise (`mise.toml`), which sets `PGDATA` to `tmp/postgres` and loads `.env` (gitignored, holds the `WORKOS_*` settings). Postgres runs from `tmp/postgres` with trust auth for `$USER`, and the databases are `lantern_development` and `lantern_test`. Start it with `bin/dev`, or on its own with `mise run db:start` (stop it with `mise run db:stop`). Every test and `bin/rails db:*` command needs it running. Check with `pgrep -fl "postgres -D"`. Never run `initdb` by hand: `bin/dev` does it on first run.
+Ruby and Postgres are managed by mise (`mise.toml`), which sets `PGDATA` to `tmp/postgres` and loads `.env` if it exists (gitignored, for local settings). Postgres runs from `tmp/postgres` with trust auth for `$USER`, and the databases are `lantern_development` and `lantern_test`. Start it with `bin/dev`, or on its own with `mise run db:start` (stop it with `mise run db:stop`). Every test and `bin/rails db:*` command needs it running. Check with `pgrep -fl "postgres -D"`. Never run `initdb` by hand: `bin/dev` does it on first run.
 
 ## Before you call work done or commit
 
