@@ -3,6 +3,10 @@
     "ruby-ui": {
       "type": "http",
       "url": "https://www.rubyui.com/mcp"
+    },
+    "workos": {
+      "type": "http",
+      "url": "https://mcp.workos.com/mcp"
     }
   }
 }
