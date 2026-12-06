@@ -42,11 +42,15 @@ UI work is any change to what a user sees: Phlex views and components, layouts, 
    - Visit any page, replace it with `page.execute_script("document.open(); document.write(arguments[0]); document.close();", html)`, then save the screenshot.
 2. **Look at every PNG** with the Read tool. Check that each one shows what its name says, and that it shows only fixture data. Fix the script or the UI until both hold.
 3. **Give them to the review panel** (workflow step 3) as local paths (`tmp/pr-screenshots/<branch>/`), alongside the title, description and diff. In the description, the image URLs from step 5 won't resolve yet. The panel checks each image against its heading.
-4. **Upload them only after the panel approves**, just before `git push` and `gh pr create`. They go to the `pr-screenshots` branch, which is never merged, with one folder per PR branch.
+4. **Upload them only after the panel approves**, just before you push the branch (and open the PR, if it's new). They go to the `pr-screenshots` branch, which is never merged, with one folder per PR branch.
    - **If the branch is missing:** `git ls-remote --heads origin pr-screenshots` prints nothing. Create it empty without touching the working tree: `git push origin "$(git commit-tree "$(git hash-object -t tree -w /dev/null)" -m "PR screenshots (never merged)"):refs/heads/pr-screenshots"`.
-   - **Upload each file** through the GitHub API, so the working tree isn't touched: `gh api -X PUT "repos/{owner}/{repo}/contents/<branch>/<file>" -f message="Screenshots for <branch>" -f branch=pr-screenshots -f content="$(base64 -i <png>)"`.
-   - **To replace a file,** add `-f sha=$(gh api "repos/{owner}/{repo}/contents/<branch>/<file>?ref=pr-screenshots" -q .sha)`.
-   - **For a PNG over about 700 KB,** whose base64 is too long for a command-line argument, write the JSON body (`message`, `branch`, `content`, and `sha` when replacing) to a file in the scratchpad and pass `--input <file>` instead of the `-f` flags.
+   - **Upload each file** through the GitHub API, so the working tree isn't touched. Always send the body from a file with `--input`: base64 on the command line fails for larger PNGs, at about 96 KB on Linux. Build the body with Ruby, then send it:
+
+     ```sh
+     ruby -rjson -rbase64 -e 'b = { message: "Screenshots for #{ARGV[1]}", branch: "pr-screenshots", content: Base64.strict_encode64(File.binread(ARGV[0])) }; b[:sha] = ARGV[2] if ARGV[2]; puts JSON.generate(b)' <png> <branch> > <scratchpad>/body.json
+     gh api -X PUT "repos/{owner}/{repo}/contents/<branch>/<file>" --input <scratchpad>/body.json
+     ```
+   - **To replace a file,** pass its current sha as the Ruby command's third argument: `$(gh api "repos/{owner}/{repo}/contents/<branch>/<file>?ref=pr-screenshots" -q .sha)`.
 5. **Show them** in a `## Screenshots` section at the end of the PR description. Give each image a `### <page – state>` heading and `![<page – state>](https://github.com/{owner}/{repo}/blob/pr-screenshots/<branch>/<file>?raw=true)`. Here `{owner}/{repo}` must be written out literally: get it with `gh repo view --json nameWithOwner -q .nameWithOwner`.
 6. **Keep them current.** After any change that affects the UI, including changes made for review comments, re-run the script and check the PNGs again. The panel reviews them before you push. Then re-upload with `sha`, keeping the same URLs.
 
