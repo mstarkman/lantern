@@ -24,4 +24,8 @@ Rails.application.routes.draw do
 
   # The signed-in user's name and email (SettingsController).
   resource :settings, only: %i[show update]
+
+  # Admins only (AdminController).
+  get "admin" => "admin#show", as: :admin
+  post "admin/workos_sync" => "admin#sync_workos", as: :admin_workos_sync
 end
