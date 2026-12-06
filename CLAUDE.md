@@ -22,18 +22,19 @@ Every piece of work goes through a pull request that the user reviews and merges
 
 1. **Work on a branch in the main checkout.** Don't use git worktrees. Run `git switch -c <branch> <base>`, where `<base>` is `main`, or the parent PR's branch when stacking (see "Prefer PR stacks"). Name branches `issue-<number>-<short-slug>` when there's a GitHub issue, and `<short-slug>` otherwise. If the working tree has uncommitted changes that aren't yours, stop and ask before switching branches.
 2. **Finish the work**, including the checks in "Before you call work done or commit" and the doc updates in "Keeping docs current".
-3. **Push the branch and open a PR** with `gh pr create --base <base>`. The description must include:
+3. **Run the review panel before you push.** Invoke the `review-panel` skill (`/review-panel`) on the PR: its title, description and diff, saved to a file. Use the `builder` lens for code built from a plan or issue, the `pull-request` lens for other code PRs, and the `document` lens for design-doc PRs. The panel is three Opus reviewers (nit-picker, devil's advocate, principal engineer), and nothing is pushed or opened until all three approve in the same round. Fix or rebut every blocking item. Put a one-line panel note (rounds taken, any dissent you accepted) under **Verification**. Run it again after changes made in response to PR review comments, before pushing them. This is in addition to any per-task reviews while coding.
+4. **Push the branch and open a PR** with `gh pr create --base <base>`. The description must include:
    - **Summary:** what changed and why.
    - **Assumptions and options:** every decision you made on the user's behalf (see below), what you chose, and the alternatives they can ask for instead.
    - **Verification:** which checks you ran and their results.
    - **Docs:** which docs you updated, or that none needed it.
-4. **End by giving the user the PR URL.**
+5. **End by giving the user the PR URL.**
 
 ### Prefer PR stacks
 
 Keep every PR small enough to review in a few minutes: one concern per PR. When a task has more than one concern (a fix plus a follow-up feature, a refactor plus the change that needs it, a code change plus an unrelated docs change), split it into a stack of PRs instead of one large PR.
 
-- **Designs go first:** when the work has a design doc or implementation plan (e.g. `docs/superpowers/specs/*.md` and `docs/superpowers/plans/*.md`), always put them alone in the bottom PR of the stack, targeting `main`, so the user can review and merge the design before any code. Every code PR stacks on top of it. Never include design docs in a code PR.
+- **Designs go first:** when the work has a design doc or implementation plan (e.g. `docs/superpowers/specs/*.md` and `docs/superpowers/plans/*.md`), always put them alone in the bottom PR of the stack, targeting `main`, so the user can review and merge the design before any code. Every code PR stacks on top of it. Never include design docs in a code PR. This holds even for a single small change: if it has a design doc, it's a stack of two. If execution changes a decision in the design or plan, update the docs in the bottom PR before it merges (or in a follow-up docs PR once it has).
 - **Build the stack:** branch each PR from the one below it (`git switch -c <child> <parent-branch>`) and open it with `gh pr create --base <parent-branch>`, so its diff shows only its own change. The bottom PR targets `main`.
 - **Say it's stacked:** start the description with `> **Stacked on #<parent>.** Review and merge #<parent> first.` In your final message, list every PR URL in merge order, bottom first.
 - **Keep each PR passing on its own:** run the checks in "Before you call work done or commit" in every branch of the stack, not only the top one.
@@ -43,7 +44,7 @@ Keep every PR small enough to review in a few minutes: one concern per PR. When 
 
 ### Responding to PR review comments
 
-Read every comment with `gh pr view <n> --comments` and the inline ones with `gh api repos/{owner}/{repo}/pulls/<n>/comments`. Check out the PR's branch (`git switch <branch>`), make the changes, and run the checks again. Push to the same branch, and update the PR description if its summary or assumptions changed. Then reply on the PR to each comment you acted on: an inline comment gets a reply in its thread (`gh api repos/{owner}/{repo}/pulls/<n>/comments/<id>/replies -f body=...`), and a general comment gets `gh pr comment <n> --body ...`. Each reply says what you changed, the commit, any assumptions, and the user's options. Also tell the user in the conversation, with the PR URL.
+Read every comment with `gh pr view <n> --comments` and the inline ones with `gh api repos/{owner}/{repo}/pulls/<n>/comments`. Check out the PR's branch (`git switch <branch>`), make the changes, and run the checks again. Run the review panel on the updated PR before pushing (see step 3 of the workflow). Push to the same branch, and update the PR description if its summary or assumptions changed. Then reply on the PR to each comment you acted on: an inline comment gets a reply in its thread (`gh api repos/{owner}/{repo}/pulls/<n>/comments/<id>/replies -f body=...`), and a general comment gets `gh pr comment <n> --body ...`. Each reply says what you changed, the commit, any assumptions, and the user's options. Also tell the user in the conversation, with the PR URL.
 
 ### Ask as few questions as possible
 
