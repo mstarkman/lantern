@@ -16,4 +16,16 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "body > header form[action='#{session_path}'] input[name=_method][value=delete]"
     assert_select "body > main h1", "Welcome to Lantern"
   end
+
+  test "admins see the invite link in the header" do
+    sign_in_as users(:admin)
+    get home_url
+    assert_select "body > header a[href='#{admin_invitations_path}']", "Invite people"
+  end
+
+  test "members don't see the invite link" do
+    sign_in_as users(:member)
+    get home_url
+    assert_select "body > header a[href='#{admin_invitations_path}']", 0
+  end
 end
