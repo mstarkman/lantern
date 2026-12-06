@@ -9,7 +9,7 @@ Lantern is a personal budgeting tool for tracking spending and planning a budget
 ## Stack
 
 - PostgreSQL 18 via `pg`. Production uses four databases (primary, cache, queue, cable), with their schemas in `db/cache_schema.rb`, `db/queue_schema.rb` and `db/cable_schema.rb`.
-- Solid Cache, Solid Queue and Solid Cable, all database-backed. There is no Redis.
+- Solid Cache, Solid Queue and Solid Cable, all database-backed. There is no Redis. Development runs jobs on Solid Queue too, in a second database (`lantern_development<suffix>_queue`, schema `db/queue_schema.rb`) worked by the `jobs` process in `Procfile.dev`. Tests use Rails' test adapter.
 - Hotwire (Turbo + Stimulus) through importmap, so there is no Node or JS bundler. Pin JS packages with `bin/importmap pin <pkg>`.
 - Tailwind via `tailwindcss-rails` (sources in `app/assets/tailwind`, output in `app/assets/builds`). Assets are served by Propshaft.
 - UI components come from RubyUI (https://www.rubyui.com), built on Phlex (`phlex-rails`). Build every view and UI element from RubyUI components. See `app/components/CLAUDE.md` before adding or changing a component or Phlex view. The `ruby-ui` MCP server in `.mcp.json` documents each component's API.
@@ -76,7 +76,7 @@ Default to writing the code yourself with Ruby, Rails, and the gems already in t
 ```sh
 bin/setup                 # install gems, db:prepare, then start bin/dev (--skip-server to skip, --reset to reset the db)
 bin/setup-env             # write this checkout's .env (PORT, PGDATA, plus WORKOS_* copied from the main checkout) if missing; run after `git worktree add`
-bin/dev                   # foreman with Procfile.dev: rails server, tailwindcss:watch, Postgres; any checkout (settings in .env)
+bin/dev                   # foreman with Procfile.dev: rails server, tailwindcss:watch, bin/jobs (Solid Queue), Postgres; any checkout (settings in .env)
 bin/rails g ruby_ui:component Card Badge   # copy RubyUI components into app/components/ruby_ui
 bin/ci                    # local CI pipeline (config/ci.rb): setup, rubocop, audits, brakeman, tests, seeds; no system tests
 
@@ -96,7 +96,7 @@ bin/importmap audit       # JS dependency audit
 Ruby and Postgres are managed by mise (`mise.toml`), which sets `PGDATA` to `tmp/postgres` and then loads the checkout's `.env` (written by `bin/setup-env`, see the workflow above), whose `PGDATA` is the main checkout's `tmp/postgres`. Postgres runs from the main checkout's `tmp/postgres` with trust auth for `$USER`. Start it with `bin/dev`, or on its own with `mise run db:start` (stop it with `mise run db:stop`). Every test and `bin/rails db:*` command needs it running. Check with `pgrep -fl "postgres -D"`.
 
 - **Per-checkout database names:** set in `lib/database/suffix.rb` (`Lantern::Database::Suffix`). The main checkout uses `lantern_development`/`lantern_test`. A git worktree appends `_` plus the first 8 hex characters of the SHA-256 of its directory name (e.g. `lantern_test_3f2a9c1e`). `LANTERN_DB_SUFFIX` replaces the directory name as the value that gets hashed, and setting it empty turns the suffix off. To see which database a checkout uses, run `bin/rails runner 'puts ActiveRecord::Base.connection_db_config.database'`.
-- **Cleanup:** stopping Postgres (Ctrl-C on `bin/dev`, via `bin/db-server`, or `mise run db:stop`) runs `bin/db-cleanup`. It drops every `lantern_development_*`, `lantern_test_*` and `lantern_test-<n>` database that has no open connections, and keeps the two default databases.
+- **Cleanup:** stopping Postgres (Ctrl-C on `bin/dev`, via `bin/db-server`, or `mise run db:stop`) runs `bin/db-cleanup`. It drops every `lantern_development_*`, `lantern_test_*` and `lantern_test-<n>` database that has no open connections, and keeps the main checkout's `lantern_development`, `lantern_development_queue` and `lantern_test`.
 
 ## Before you call work done or commit
 

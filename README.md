@@ -38,6 +38,7 @@ The app runs at http://localhost:3000 (a worktree uses its own port; see below).
 
 - `web`: the Rails server
 - `css`: Tailwind in watch mode
+- `jobs`: the Solid Queue worker (`bin/jobs`), which runs background jobs. Development uses Solid Queue, as production does, with its own database (`lantern_development_queue`, or `lantern_development_<hash>_queue` in a worktree)
 - `db`: a local Postgres server (`bin/db-server`) whose data lives in the main checkout's `tmp/postgres` (created automatically on first run). It's skipped when the server is already running.
 
 The database lives inside the project, so you don't need a system-wide Postgres service. To run Postgres without the rest of the app, for example to run tests, use `mise run db:start` and `mise run db:stop`.
@@ -61,7 +62,7 @@ On each run, `bin/dev`:
 - runs `bin/rails db:prepare` when the server was already up (always the case in a worktree), so a new worktree needs no separate setup;
 - prints the URL it serves on.
 
-Stopping Postgres, either with Ctrl-C on `bin/dev` or with `mise run db:stop`, runs `bin/db-cleanup`. It drops those extra worktree and parallel-test databases and keeps `lantern_development` and `lantern_test`. Databases that are still in use are skipped.
+Stopping Postgres, either with Ctrl-C on `bin/dev` or with `mise run db:stop`, runs `bin/db-cleanup`. It drops those extra worktree and parallel-test databases and keeps `lantern_development`, `lantern_development_queue` and `lantern_test`. Databases that are still in use are skipped.
 
 ## Sign-in with WorkOS
 
