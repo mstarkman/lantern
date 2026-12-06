@@ -12,8 +12,8 @@ module Lantern
     config.load_defaults 8.1
 
     # lib/ holds infrastructure code, all under the Lantern namespace:
-    # lib/auth/authkit.rb defines Lantern::Auth::Authkit. This replaces
-    # `config.autoload_lib`, which would expect a top-level Auth::Authkit.
+    # lib/<area>/<name>.rb defines Lantern::<Area>::<Name>. This replaces
+    # `config.autoload_lib`, which would expect a top-level <Area>::<Name>.
     # Add to the ignore list any lib subdirectory that doesn't contain .rb
     # files, or that shouldn't be reloaded or eager loaded.
     Rails.autoloaders.main.push_dir(root.join("lib"), namespace: Lantern)

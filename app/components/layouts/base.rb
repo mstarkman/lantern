@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# The HTML document shared by both layouts: <head>, <body> and flash
-# messages. Not used directly: controllers pick Layouts::Public or
-# Layouts::Authenticated, which fill the body in with #page.
+# The HTML document shared by every layout: <head>, <body> and flash
+# messages. Not used directly: a layout subclass such as Layouts::Public
+# fills the body in with #page.
 #
 # Phlex::Rails::Layout lets Rails render a Phlex class as a layout: the
 # block is the page body, and `yield(:name)` outputs `content_for(:name)`.
@@ -10,9 +10,6 @@ class Components::Layouts::Base < Components::Base
   include Phlex::Rails::Layout
   include Phlex::Rails::Helpers::ContentFor
   include Phlex::Rails::Helpers::Flash
-
-  register_value_helper :current_user
-  register_value_helper :signed_in?
 
   def view_template(&)
     doctype

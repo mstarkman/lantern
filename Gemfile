@@ -73,5 +73,3 @@ group :test do
   gem "capybara"
   gem "selenium-webdriver"
 end
-
-gem "workos", "~> 10.7"
