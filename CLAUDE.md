@@ -10,6 +10,7 @@ Lantern is a personal budgeting tool for tracking spending and planning a budget
 
 - PostgreSQL 18 via `pg`. Production uses four databases (primary, cache, queue, cable), with their schemas in `db/cache_schema.rb`, `db/queue_schema.rb` and `db/cable_schema.rb`.
 - Solid Cache, Solid Queue and Solid Cable, all database-backed. There is no Redis.
+- Development email goes to Mailpit (started by `bin/dev`, `Procfile.dev`): SMTP on 127.0.0.1:1025, inbox at http://localhost:8025. Tests use the `:test` delivery method.
 - Hotwire (Turbo + Stimulus) through importmap, so there is no Node or JS bundler. Pin JS packages with `bin/importmap pin <pkg>`.
 - Tailwind via `tailwindcss-rails` (sources in `app/assets/tailwind`, output in `app/assets/builds`). Assets are served by Propshaft.
 - UI components come from RubyUI (https://www.rubyui.com), built on Phlex (`phlex-rails`). Build every view and UI element from RubyUI components. See `app/components/CLAUDE.md` before adding or changing a component or Phlex view. The `ruby-ui` MCP server in `.mcp.json` documents each component's API.
