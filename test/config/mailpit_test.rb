@@ -8,8 +8,8 @@ class MailpitConfigTest < ActiveSupport::TestCase
 
   test "development delivers mail to mailpit over smtp" do
     config = Rails.root.join("config/environments/development.rb").read
-    assert_match(/config\.action_mailer\.delivery_method = :smtp/, config)
-    assert_match(/smtp_settings = \{ address: "127\.0\.0\.1", port: 1025 \}/, config)
-    assert_match(/config\.action_mailer\.raise_delivery_errors = true/, config)
+    assert_match(/^\s*config\.action_mailer\.delivery_method = :smtp/, config)
+    assert_match(/^\s*config\.action_mailer\.smtp_settings = \{ address: "127\.0\.0\.1", port: 1025 \}/, config)
+    assert_match(/^\s*config\.action_mailer\.raise_delivery_errors = true/, config)
   end
 end
