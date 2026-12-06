@@ -17,7 +17,7 @@ class Components::Layouts::Authenticated < Components::Layouts::Base
       div(class: "mx-auto flex max-w-6xl items-center justify-between px-6 py-4") do
         a(href: home_path, class: "text-xl font-semibold tracking-tight") { "Lantern" }
         div(class: "flex items-center gap-4") do
-          span(class: "text-sm text-muted-foreground", data: { signed_in_as: true }) { current_user["email"] }
+          span(class: "text-sm text-muted-foreground", data: { signed_in_as: true }) { current_user.email }
           render Components::SignOutButton.new
         end
       end

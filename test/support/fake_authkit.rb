@@ -7,7 +7,7 @@
 # Anything else is not a valid session.
 class FakeAuthkit
   USERS = {
-    "sam" => { "id" => "user_sam", "email" => "sam@example.com", "first_name" => "Sam" }
+    "sam" => { "id" => "user_sam", "email" => "sam@example.com", "first_name" => "Sam", "last_name" => "Rivera" }
   }.freeze
   CODE = "code-for-sam"
 

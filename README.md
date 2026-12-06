@@ -66,7 +66,7 @@ Stopping Postgres, either with Ctrl-C on `bin/dev` or with `mise run db:stop`, r
 
 ## Sign-in with WorkOS
 
-Lantern signs people in with [WorkOS AuthKit](https://workos.com/docs/authkit), using the `workos` gem. Lantern only signs users in and out. It has no users table: accounts live in WorkOS. AuthKit hosts the sign-in page. Lantern starts sign-in at `/auth/login`, receives WorkOS's redirect at `/auth/callback`, and signs out with `DELETE /auth/logout`. After sign-in, users land on `/home`.
+Lantern signs people in with [WorkOS AuthKit](https://workos.com/docs/authkit), using the `workos` gem. Accounts live in WorkOS. Lantern keeps a local copy of each person's profile in the `users` table (WorkOS user ID, email, first and last name), created the first time they sign in, plus an `admin` flag that is set only from the Rails console: `bin/rails runner 'User.find_by!(email: "you@example.com").update!(admin: true)'`. AuthKit hosts the sign-in page. Lantern starts sign-in at `/auth/login`, receives WorkOS's redirect at `/auth/callback`, and signs out with `DELETE /auth/logout`. After sign-in, users land on `/home`.
 
 The "Lantern" AuthKit application in the WorkOS **Staging** environment has these URLs registered for local development:
 
