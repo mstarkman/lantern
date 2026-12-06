@@ -136,7 +136,7 @@ git commit -m "Start Mailpit with bin/dev and send development mail to it"
 ### Task 2: Open PR 1
 
 - [ ] **Step 1:** Run `bin/brakeman --no-pager` and `bin/bundler-audit`. Expected: no warnings, no vulnerabilities.
-- [ ] **Step 2:** `git push -u origin auth-1-mailpit`, then run the review panel on the PR (see "Stack"), then `gh pr create --base auth-0-design --title "Start Mailpit with bin/dev" --body ...`. The body starts with `> **Stacked on #<PR0>.** Review and merge #<PR0> first.` and has Summary, Assumptions and options (Mailpit binary via Homebrew, `raise_delivery_errors = true` in dev), Verification (commands and results), and Docs (README, CLAUDE.md). Record the PR number as `<PR1>`.
+- [ ] **Step 2:** Draft the PR body, then run the review panel (`review-panel` skill, `builder` lens) on the title, description and diff, saved to a file, and revise until all three reviewers approve in the same round. Only then `git push -u origin auth-1-mailpit` and `gh pr create --base auth-0-design --title "Start Mailpit with bin/dev" --body ...`. The body starts with `> **Stacked on #33.** Review and merge #33 first.` and has Summary, Assumptions and options (Mailpit binary via Homebrew, `raise_delivery_errors = true` in dev), Verification (commands and results, plus the one-line panel note), and Docs (README, CLAUDE.md, bin/dev). Record the PR number as `<PR1>` (it is #34).
 
 ---
 
@@ -358,7 +358,7 @@ Update `test/controllers/home_controller_test.rb`: "signed-out visitors are sent
 
 - [ ] **Step 2:** Run `bin/rails test test/controllers test/components`. Expected: failures.
 - [ ] **Step 3: Implement.**
-  - `LandingController`: `allow_unauthenticated_access`.
+  - `LandingController`: keep the `allow_unauthenticated_access` Task 3 added.
   - `HomeController < SignedInController`; remove Task 3's temporary `allow_unauthenticated_access`. Update its comment to say it requires sign-in.
   - `SessionsController#new`: `return redirect_to home_path if authenticated?`, then `render Views::Sessions::New.new`. Leave `create`/`destroy` as generated.
   - `Authentication#after_authentication_url`: use `home_url`.
@@ -473,12 +473,12 @@ This passes trivially today. It guards the `return unless Rails.env.development?
   2. `02-sign-in.png`: `/session/new`.
   3. `03-sign-in-error.png`: after submitting a wrong password (the alert shows).
   4. `04-forgot-password.png`: `/passwords/new`.
-  5. `05-reset-password-errors.png`: `/passwords/<token>/edit` after submitting `short`/`short`, with the token from `users(:member).password_reset_token`.
+  5. `05-reset-password-errors.png`: `/passwords/<token>/edit` after submitting `abcdefghijkl`/`abcdefghijkl` (12 characters, so the browser's `minlength` check passes and the server's rule errors show), with the token from `users(:member).password_reset_token`.
   6. `06-home-signed-in.png`: `/home` after `sign_in_through_form "member@markstarkman.com"`.
   7. `07-landing-signed-in.png`: `/` while signed in, header shows "Open Lantern".
 
   Open each PNG with the Read tool and check that it shows what its name says. Fix the script (or the UI) if not. Upload them to `pr-screenshots/auth-2-sign-in/`.
-- [ ] **Step 7: Commit, push, PR.** `git add -A && git commit -m "Development seed users and auth docs"`, then `git push -u origin auth-2-sign-in`, then `gh pr create --base auth-1-mailpit --title "Sign in with the Rails generator and RubyUI pages"`. The body starts with `> **Stacked on #<PR1>.** Review and merge #<PR1> first.` Include the `## Screenshots` section. Assumptions to list: screenshots hosted on the unmerged `pr-screenshots` branch; bcrypt added by the generator; `SignedInController` base; `RailsForm` wrapper; email format validation; password rules and copy; seeds dev-only; `/home` now requires sign-in; signed-in users visiting `/session/new` go to `/home`. Record `<PR2>`.
+- [ ] **Step 7: Commit, panel, push, PR.** `git add -A && git commit -m "Development seed users and auth docs"`. Draft the PR body (below), then run the review panel (`review-panel` skill, `builder` lens) on the title, description and diff, saved to a file, and revise until all three reviewers approve in the same round. Only then `git push -u origin auth-2-sign-in`, then `gh pr create --base auth-1-mailpit --title "Sign in with the Rails generator and RubyUI pages"`. The body starts with `> **Stacked on #<PR1>.** Review and merge #<PR1> first.` Include the `## Screenshots` section and the one-line panel note under Verification. Assumptions to list: screenshots hosted on the unmerged `pr-screenshots` branch; bcrypt added by the generator; `SignedInController` base; `RailsForm` wrapper; email format validation; password rules and copy; seeds dev-only; `/home` now requires sign-in; signed-in users visiting `/session/new` go to `/home`. Record `<PR2>`.
 
 ---
 
@@ -848,9 +848,9 @@ The invite form's submit button reads `Send invitation`. If `perform_enqueued_jo
   4. `04-admin-invite-sent.png`: after inviting `friend@example.com` (notice, new Invited row).
   5. `05-invitation-email.png`: the HTML invitation email.
   6. `06-set-password.png`: `/invitations/<token>/edit` for `users(:invitee)`.
-  7. `07-set-password-errors.png`: the same page after submitting `short`/`short`.
+  7. `07-set-password-errors.png`: the same page after submitting `abcdefghijkl`/`abcdefghijkl` (passes the browser's `minlength`, fails the server rules).
   8. `08-invite-link-expired.png`: the sign-in page with the expired-link alert (visit `/invitations/bogus/edit`).
 
   Check each PNG with the Read tool, then upload them to `pr-screenshots/auth-3-invitations/`.
-- [ ] **Step 6: Commit, push, PR.** `git add -A && git commit -m "Invitation system test and docs"`, then `git push -u origin auth-3-invitations`, then `gh pr create --base auth-2-sign-in --title "Admins invite people by email"`. The body starts with `> **Stacked on #<PR2>.** Review and merge #<PR2> first.` Include the `## Screenshots` section. Assumptions to list: invite state on `User` (approach A), `User.invite` returning a user with errors instead of raising, 404 for non-admins, invited users can't reset, the token embeds microsecond `invitation_sent_at`, and production mail is still a gap.
+- [ ] **Step 6: Commit, panel, push, PR.** `git add -A && git commit -m "Invitation system test and docs"`. Draft the PR body (below), then run the review panel (`review-panel` skill, `builder` lens) on the title, description and diff, saved to a file, and revise until all three reviewers approve in the same round. Only then `git push -u origin auth-3-invitations`, then `gh pr create --base auth-2-sign-in --title "Admins invite people by email"`. The body starts with `> **Stacked on #<PR2>.** Review and merge #<PR2> first.` Include the `## Screenshots` section and the one-line panel note under Verification. Assumptions to list: invite state on `User` (approach A), `User.invite` returning a user with errors instead of raising, 404 for non-admins, invited users can't reset, the token embeds microsecond `invitation_sent_at`, and production mail is still a gap.
 - [ ] **Step 7:** Give the user all four PR URLs in merge order: PR0 (#33), PR1 (#34), PR2, PR3.
