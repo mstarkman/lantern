@@ -16,10 +16,10 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "signing in returns to the page that asked for it" do
-    get home_path
+    get home_path(from: "test")
     assert_redirected_to new_session_path
     post session_path, params: { email_address: "me@markstarkman.com", password: "Foobarbaz!12" }
-    assert_redirected_to home_url
+    assert_redirected_to home_url(from: "test")
   end
 
   test "a wrong password shows the generic alert" do
