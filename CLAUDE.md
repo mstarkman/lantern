@@ -73,7 +73,7 @@ Only ask before proceeding when a wrong guess would be expensive or hard to undo
 
 ## Routes: RESTful only
 
-Routes use only `resources`/`resource` with the seven standard actions. Never add custom member or collection actions or hand-written `get "x" => ...` paths. An extra action becomes a new nested resource with its own controller. See `app/controllers/CLAUDE.md` before changing `config/routes.rb` or adding a controller action.
+Routes use only `resources`/`resource` with the seven standard actions. Never add custom member or collection actions or hand-written `get "x" => ...` paths (the only exceptions are `root` and the generated `/up` health check). List each resource's actions with `only:`; `test/routing/routes_test.rb` fails if a route points at an action its controller doesn't have. An extra action becomes a new nested resource with its own controller. See `app/controllers/CLAUDE.md` before changing `config/routes.rb` or adding a controller action.
 
 ## Dependencies: write it yourself first
 

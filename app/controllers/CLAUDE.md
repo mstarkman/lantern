@@ -24,4 +24,4 @@ That routes to `Admin::Invitations::ResendsController#create` in `app/controller
 
 For a page with one instance per user, such as a home page or settings, use a singular `resource` (`resource :home, only: :show`), which routes to the plural controller (`HomesController`).
 
-Limit each resource to the actions it has with `only:`.
+Limit each resource to the actions its controller has with `only:`. `test/routing/routes_test.rb` fails if any route points at an action its controller doesn't define.
