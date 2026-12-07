@@ -65,7 +65,7 @@ class Views::Admin::Invitations::Index < Views::Base
       TableCell { user.invitation_sent_at&.to_fs(:long) }
       TableCell do
         if user.invited?
-          RailsForm(action: resend_admin_invitation_path(user)) do
+          RailsForm(action: admin_invitation_resend_path(user)) do
             Button(type: :submit, variant: :outline, size: :sm) { "Resend" }
           end
         end

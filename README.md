@@ -14,7 +14,7 @@ bin/rails runner 'User.find_by!(email_address: "you@example.com").update!(admin:
 
 Admins invite people at `/admin/invitations` ("Invite people" in the header). Each invitation emails a link that lasts 7 days; resending replaces the old link, and a link works once. The invitee sets a password from the link and is signed in. Invited users can't sign in until they have accepted. Locally, read the emails in Mailpit (http://localhost:8025). Production email delivery isn't set up yet, so invitations and password-reset emails aren't sent in production.
 
-Seed logins (development): `me@markstarkman.com` (admin) / `member@markstarkman.com`, password `Foobarbaz!12` (`bin/rails db:seed`).
+For development sign-in users and their password, see `db/seeds.rb` (load them with `bin/rails db:seed`).
 
 ## Tech stack
 

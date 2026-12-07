@@ -71,6 +71,10 @@ Only ask before proceeding when a wrong guess would be expensive or hard to undo
 
 - `lib/` is the root of the `Lantern` namespace (`config/application.rb`), so don't create a `lib/lantern/` directory. See `lib/CLAUDE.md` for details.
 
+## Routes: RESTful only
+
+Routes use only `resources`/`resource` with the seven standard actions. Never add custom member or collection actions or hand-written `get "x" => ...` paths. An extra action becomes a new nested resource with its own controller. See `app/controllers/CLAUDE.md` before changing `config/routes.rb` or adding a controller action.
+
 ## Dependencies: write it yourself first
 
 Default to writing the code yourself with Ruby, Rails, and the gems already in the `Gemfile`. Don't add a gem, JS package (`bin/importmap pin`), or other dependency, and don't recommend one, unless the user asks for it or you've asked and gotten permission first. When you ask, say what the dependency would replace and roughly how much code it saves.

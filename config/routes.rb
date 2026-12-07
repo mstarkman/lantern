@@ -5,7 +5,7 @@ Rails.application.routes.draw do
 
   namespace :admin do
     resources :invitations, only: %i[index create] do
-      member { post :resend }
+      resource :resend, only: :create, module: :invitations
     end
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
