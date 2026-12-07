@@ -85,11 +85,12 @@ class User < ApplicationRecord
   end
 
   private
-    def password_meets_rules
-      errors.add(:password, "must be at least 12 characters") if password.length < 12
-      errors.add(:password, "must include an uppercase letter") unless password.match?(/[A-Z]/)
-      errors.add(:password, "must include a lowercase letter") unless password.match?(/[a-z]/)
-      errors.add(:password, "must include a special character") unless password.match?(/[^A-Za-z0-9]/)
-      errors.add(:password, "must include at least 2 digits") if password.count("0-9") < 2
-    end
+
+  def password_meets_rules
+    errors.add(:password, "must be at least 12 characters") if password.length < 12
+    errors.add(:password, "must include an uppercase letter") unless password.match?(/[A-Z]/)
+    errors.add(:password, "must include a lowercase letter") unless password.match?(/[a-z]/)
+    errors.add(:password, "must include a special character") unless password.match?(/[^A-Za-z0-9]/)
+    errors.add(:password, "must include at least 2 digits") if password.count("0-9") < 2
+  end
 end
