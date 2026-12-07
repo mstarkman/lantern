@@ -103,7 +103,7 @@ Routes:
 ```ruby
 namespace :admin do
   resources :invitations, only: %i[index create] do
-    post :resend, on: :member
+    resource :resend, only: :create, module: :invitations
   end
 end
 ```
@@ -115,7 +115,7 @@ end
   - Already invited: treat it as a resend (new link, same notice).
   - Already active: re-render with the error "x already has an account." (Only admins see this page, so naming the account is fine here.)
   - Invalid email: re-render with a validation error, status `422`.
-- `POST /admin/invitations/:id/resend`: only for invited users (otherwise redirect with an alert). It updates `invitation_sent_at` and re-sends.
+- `POST /admin/invitations/:invitation_id/resend` (`Admin::Invitations::ResendsController#create`; resending is its own resource, not a custom action, per the RESTful-routes rule in `app/controllers/CLAUDE.md`): only for invited users (otherwise redirect with an alert). It updates `invitation_sent_at` and re-sends.
 - Logic lives on the model, and controllers stay thin:
   - `User.invite(email_address) -> User` creates and emails a new invitee, resends to an existing invitee, and otherwise returns an unsaved user carrying errors ("already has an account", or validation errors). It doesn't raise; callers check `user.errors.empty?`.
   - `User#send_invitation!` sets `invitation_sent_at` and emails the link (used for invite and resend).
@@ -149,7 +149,7 @@ Routes: `resources :invitations, param: :token, only: %i[edit update]` (public, 
 
 ### Seeds (development only)
 
-`db/seeds.rb` does nothing outside development. In development it idempotently creates (`find_or_create_by!(email_address:)`):
+`db/seeds.rb` does nothing outside development. In development it loops over a list of user hashes and idempotently creates each one (`find_or_create_by!(email_address:)`):
 
 | email                     | admin | password    |
 | ------------------------- | ----- | ----------- |
