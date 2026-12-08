@@ -39,7 +39,7 @@ class AppSidebarTest < ActionDispatch::IntegrationTest
     sign_in_as users(:admin)
     get dashboard_path
 
-    assert_select "#{DESKTOP} [data-sidebar=footer] a[href='#{admin_invitations_path}']", /Manage users/
+    assert_select "#{DESKTOP} [data-sidebar=footer] a[href='#{admin_users_path}']", /Manage users/
   end
 
   test "the old header is gone" do

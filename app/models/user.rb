@@ -7,6 +7,9 @@ class User < ApplicationRecord
 
   # The color theme, set in Settings. "system" follows the device's light/dark
   # setting. Layouts::App puts it on <body> as a class (see application.css).
+  # Manage users lists everyone by name. Invited users without a name sort last.
+  scope :for_admin_list, -> { order(:last_name, :first_name, :email_address) }
+
   enum :theme, { light: "light", dark: "dark", system: "system" }, default: :system, validate: true
 
   validates :email_address, presence: true, uniqueness: true,

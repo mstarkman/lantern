@@ -51,7 +51,7 @@ class Components::AppSidebar < Components::Base
           span { "Settings" }
         end
         if @user.admin?
-          DropdownMenuItem(href: admin_invitations_path, class: "gap-2") do
+          DropdownMenuItem(href: admin_users_path, class: "gap-2") do
             Lucide::Users(class: "size-4")
             span { "Manage users" }
           end
