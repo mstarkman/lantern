@@ -12,7 +12,7 @@ There is no sign-up: the app is invite-only. To make an existing user an admin (
 bin/rails runner 'User.find_by!(email_address: "you@example.com").update!(admin: true)'
 ```
 
-Admins invite people at `/admin/invitations` ("Invite people" in the header). Each invitation emails a link that lasts 7 days; resending replaces the old link, and a link works once. The invitee enters their name and a password from the link and is signed in. Invited users can't sign in until they have accepted. Locally, read the emails in Mailpit (http://localhost:8025). Production email delivery isn't set up yet, so invitations and password-reset emails aren't sent in production.
+Admins invite people at `/admin/invitations` ("Manage users" in the menu under your name, at the bottom of the sidebar). Each invitation emails a link that lasts 7 days; resending replaces the old link, and a link works once. The invitee enters their name and a password from the link and is signed in. Invited users can't sign in until they have accepted. Locally, read the emails in Mailpit (http://localhost:8025). Production email delivery isn't set up yet, so invitations and password-reset emails aren't sent in production.
 
 For development sign-in users and their password, see `db/seeds.rb` (load them with `bin/rails db:seed`).
 

@@ -9,7 +9,7 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 - `app/components/<name>.rb`: our own reusable components, as `Components::<Name> < Components::Base`.
 - `app/components/layouts/`: the application layout. There is no `application.html.erb`. Put page-wide chrome in a layout, not in page views.
   - `public.rb`: `Components::Layouts::Public`, for pages anyone can see (site header, `<main>`, footer). `ApplicationController` sets it with `layout -> { Components::Layouts::Public }`.
-  - `app.rb`: `Components::Layouts::App`, for signed-in pages (header with the user's email and a Sign out button). `SignedInController` sets it with `layout -> { Components::Layouts::App }`; controllers for signed-in pages inherit `SignedInController`.
+  - `app.rb`: `Components::Layouts::App`, for signed-in pages: a full-height sidebar (`app_sidebar.rb`, `Components::AppSidebar`) beside the page in `SidebarInset` (which renders `<main>`). The sidebar has Dashboard at the top, and at the bottom the user's avatar and name, which open a menu upward with Settings, Manage users (admins only) and Sign out. On small screens it slides out from a trigger in a top bar. The RubyUI Sidebar renders its content twice (a mobile Sheet copy marked `data-mobile` and the desktop copy), so tests scope to `[data-sidebar=sidebar]:not([data-mobile])`. `SignedInController` sets it with `layout -> { Components::Layouts::App }`; controllers for signed-in pages inherit `SignedInController`.
   - `base.rb`: `Components::Layouts::Base`, the shared `<html>`/`<head>` and flash messages. Never use it as a layout directly. A layout subclass defines `page(&)` to render the `<body>` contents. A page sets the `<title>` with `content_for(:title, "...")` (include `Phlex::Rails::Helpers::ContentFor` in the view) and adds `<head>` tags with `content_for(:head) { ... }`. Mailers still use the ERB `app/views/layouts/mailer.*.erb`.
 - `app/views/base.rb`: `Views::Base`, the base class for page views. Put page views in `app/views/<controller>/<action>.rb` as `Views::<Controller>::<Action> < Views::Base`, and render them from the controller with `render Views::Landing::Index.new`.
 
@@ -26,6 +26,11 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 1. Check the component's API with the `ruby-ui` MCP server or https://www.rubyui.com/docs.
 2. Run `bin/rails g ruby_ui:component <Name> [<Name> ...]` (e.g. `bin/rails g ruby_ui:component Card Badge`). Commit everything it generates, including any Stimulus controllers it adds under `app/javascript/controllers/ruby_ui/` and pins in `config/importmap.rb`.
 3. Run `bin/rubocop -a` afterwards: generated files may need autocorrecting.
+
+## Icons
+
+- Icons come from the `phlex-icons` gem, with Lucide as the default pack (`config/initializers/phlex_icons.rb`). `Components::Base` includes `PhlexIcons`, so any component or view can call `Lucide::House(class: "size-4")`. Browse names at https://lucide.dev/icons: the class is the icon name in CamelCase (`layout-dashboard` → `Lucide::LayoutDashboard`).
+- Use Lucide for our own icons. Leave the inline SVGs inside generated RubyUI components (e.g. `SidebarTrigger`) as generated.
 
 ## Styling
 
