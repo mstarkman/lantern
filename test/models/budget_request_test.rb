@@ -129,4 +129,32 @@ class BudgetRequestTest < ActiveSupport::TestCase
     request.update!(completed: true)
     assert request.reload.completed
   end
+
+  test "checks the requester again when the request moves to another budget" do
+    vacation = Budget.new(name: "Vacation")
+    vacation.memberships.build(user: users(:admin), access_level: :admin)
+    vacation.save!
+    request = budget_requests(:groceries)
+    request.budget = vacation
+
+    assert_not request.valid?
+    assert_includes request.errors[:requested_by], "must be a member of the budget"
+  end
+
+  test "checks the requester again when it changes" do
+    request = budget_requests(:groceries)
+    request.requested_by = users(:invitee)
+
+    assert_not request.valid?
+    assert_includes request.errors[:requested_by], "must be a member of the budget"
+  end
+
+  test "reloading clears a rejected amount" do
+    request = budget_requests(:groceries)
+    request.amount = "abc"
+    request.reload
+
+    assert request.valid?
+    assert_equal 45000, request.amount_cents
+  end
 end
