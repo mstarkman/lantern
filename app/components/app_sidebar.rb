@@ -2,7 +2,8 @@
 
 # The full-height sidebar on every signed-in page (Layouts::App): Dashboard at
 # the top, and at the bottom the user's avatar and name, which open a menu
-# (upward) with Settings, Manage users for admins, and Sign out.
+# (upward) with Settings, Manage users and Manage budgets for admins, and Sign
+# out.
 class Components::AppSidebar < Components::Base
   def initialize(user:, current_path:)
     @user = user
@@ -54,6 +55,10 @@ class Components::AppSidebar < Components::Base
           DropdownMenuItem(href: admin_users_path, class: "gap-2") do
             Lucide::Users(class: "size-4")
             span { "Manage users" }
+          end
+          DropdownMenuItem(href: admin_budgets_path, class: "gap-2") do
+            Lucide::Wallet(class: "size-4")
+            span { "Manage budgets" }
           end
         end
         DropdownMenuSeparator()
