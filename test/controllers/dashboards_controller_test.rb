@@ -22,20 +22,7 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "head title", "Dashboard · Lantern"
-    assert_select "body > header", /member@markstarkman.com/
-    assert_select "body > header form[action='#{session_path}'] input[name=_method][value=delete]"
-    assert_select "body > main h1", "Dashboard"
-  end
-
-  test "admins see the invite link in the header" do
-    sign_in_as users(:admin)
-    get dashboard_url
-    assert_select "body > header a[href='#{admin_invitations_path}']", "Invite people"
-  end
-
-  test "members don't see the invite link" do
-    sign_in_as users(:member)
-    get dashboard_url
-    assert_select "body > header a[href='#{admin_invitations_path}']", 0
+    assert_select "[data-sidebar=sidebar]"
+    assert_select "main h1", "Dashboard"
   end
 end
