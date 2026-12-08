@@ -51,9 +51,15 @@ class Admin::UsersController < Admin::BaseController
     @user.email_address = user_params[:email_address]
     return true unless @user.email_address_changed?
 
-    User.transaction do
-      @user.save && @user.send_invitation!
-    end
+    # One save writes the new address and a new invitation time (which
+    # invalidates older links). The email is enqueued only after that save has
+    # committed: the job queue is a separate database in production, so a job
+    # enqueued inside a transaction could run before the change is visible.
+    @user.invitation_sent_at = Time.current
+    return false unless @user.save
+
+    InvitationsMailer.invite(@user).deliver_later
+    true
   end
 
   # Never :admin: admins are made from the console only (see CLAUDE.md).

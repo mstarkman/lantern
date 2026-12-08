@@ -7,9 +7,6 @@ class User < ApplicationRecord
 
   # The color theme, set in Settings. "system" follows the device's light/dark
   # setting. Layouts::App puts it on <body> as a class (see application.css).
-  # Manage users lists everyone by name. Invited users without a name sort last.
-  scope :for_admin_list, -> { order(:last_name, :first_name, :email_address) }
-
   enum :theme, { light: "light", dark: "dark", system: "system" }, default: :system, validate: true
 
   validates :email_address, presence: true, uniqueness: true,
@@ -22,6 +19,8 @@ class User < ApplicationRecord
 
   scope :invited, -> { where.not(invitation_sent_at: nil).where(invitation_accepted_at: nil) }
   scope :active, -> { where(invitation_sent_at: nil).or(where.not(invitation_accepted_at: nil)) }
+  # Manage users lists everyone by name. Invited users without a name sort last.
+  scope :for_admin_list, -> { order(:last_name, :first_name, :email_address) }
 
   # The token is tied to invitation_sent_at (to the microsecond, so a resend
   # invalidates older links) and to the password salt (so setting a password
