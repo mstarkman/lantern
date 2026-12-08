@@ -8,6 +8,9 @@ class Budget < ApplicationRecord
   normalizes :name, with: ->(name) { name.squish }
 
   validates :name, presence: true, length: { maximum: 100 }
+
+  # Alphabetical by name, ignoring case (SQLite's LOWER folds ASCII letters only).
+  scope :ordered_by_name, -> { order(arel_table[:name].lower.asc) }
   validate :has_a_member, on: :create
 
   private

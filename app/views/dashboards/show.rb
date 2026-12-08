@@ -6,10 +6,11 @@
 class Views::Dashboards::Show < Views::Base
   include Phlex::Rails::Helpers::ContentFor
 
-  # memberships: the user's BudgetMemberships, with their budgets loaded, in
-  # the order to show them.
-  def initialize(memberships:)
-    @memberships = memberships
+  # budgets: the user's budgets, in the order to show them.
+  # admin_budget_ids: ids of the budgets the user is an admin of.
+  def initialize(budgets:, admin_budget_ids:)
+    @budgets = budgets
+    @admin_budget_ids = admin_budget_ids.to_set
     super()
   end
 
@@ -17,7 +18,7 @@ class Views::Dashboards::Show < Views::Base
     content_for(:title, "Dashboard · Lantern")
 
     render Components::Page.new(title: "Dashboard") do
-      if @memberships.any?
+      if @budgets.any?
         budget_tiles
       else
         no_budgets
@@ -30,13 +31,12 @@ class Views::Dashboards::Show < Views::Base
   def budget_tiles
     section(aria_label: "Your budgets") do
       ul(class: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3") do
-        @memberships.each { |membership| li { budget_tile(membership) } }
+        @budgets.each { |budget| li { budget_tile(budget) } }
       end
     end
   end
 
-  def budget_tile(membership)
-    budget = membership.budget
+  def budget_tile(budget)
     a(
       href: budget_path(budget),
       data: { budget_tile: budget.id },
@@ -49,7 +49,7 @@ class Views::Dashboards::Show < Views::Base
           end
           h2(class: "truncate text-lg font-semibold") { budget.name }
         end
-        Badge(variant: :brand, size: :sm, class: "shrink-0") { "Admin" } if membership.admin?
+        Badge(variant: :brand, size: :sm, class: "shrink-0") { "Admin" } if @admin_budget_ids.include?(budget.id)
       end
     end
   end
