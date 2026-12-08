@@ -14,6 +14,16 @@
 class Components::Logo < Components::Base
   FLAME = "M16 6.5C20.6 11.6 23 15.2 23 18.8a7 7 0 0 1-14 0C9 15.2 11.4 11.6 16 6.5Z"
   CORE = "M16 15c1.9 2.1 2.8 3.6 2.8 5a2.8 2.8 0 0 1-5.6 0c0-1.4.9-2.9 2.8-5Z"
+  # Bump this whenever public/icon.svg or public/icon.png changes. Every icon
+  # link carries it as ?v=, so browsers fetch the new file instead of a cached
+  # one (production caches public/ for a year). The static error pages in
+  # public/*.html hard-code it; test/config/icons_test.rb checks they match.
+  ICON_VERSION = "2"
+
+  # "/icon.svg?v=2": the URL to link an icon in public/ with. Only for the
+  # files in public/ (icon.svg, icon.png), not for pipeline assets.
+  def self.icon_path(file) = "/#{file}?v=#{ICON_VERSION}"
+
   # Light mode / dark mode fills. public/icon.svg uses the same values.
   FLAME_FILL = "fill-[#f59e0b] dark:fill-[#d97706]"
   CORE_FILL = "fill-[#fde68a] dark:fill-[#fcd34d]"
