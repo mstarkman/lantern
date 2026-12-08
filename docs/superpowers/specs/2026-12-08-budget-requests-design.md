@@ -25,6 +25,10 @@ so later UI work has something to build on.
 - Action Text and Active Storage tables are installed, because the rich-text
   description needs them.
 - The `lexxy` gem is added (`~> 1.0`). The issue names it as the editor.
+  It isn't inert: at boot it patches the Action Text form helpers and widens
+  Action Text's sanitizer allow-list (for example the `embed` and `table`
+  tags and the `style` attribute). Nothing renders rich text yet, so this has
+  no effect until the first view that does, which should review it.
 
 ## Non-goals
 
@@ -86,7 +90,8 @@ column.
 - `belongs_to :budget`
 - `belongs_to :requested_by, class_name: "User", optional: true`. It's
   optional only so the request survives when that user is removed. On create,
-  validate that it's present and that the user is a member of the budget.
+  validate that it's present. On create, and whenever the budget or the
+  requester changes, validate that the requester is a member of the budget.
 - `has_rich_text :description`
 - `normalizes :title` with `squish`. `normalizes :month` with
   `beginning_of_month`, so any day in the month is stored as the 1st.
@@ -94,8 +99,8 @@ column.
   `amount_cents` an integer greater than 0.
 - An `amount` reader and writer in dollars that convert to and from
   `amount_cents` with `BigDecimal` (for example `amount = "12.34"` stores
-  `1234`), so forms can work in dollars later. A writer value with more than
-  two decimal places is a validation error, not silently rounded.
+  `1234`), so forms can work in dollars later. A writer value with fractions
+  of a cent (`"12.345"`) is a validation error, not silently rounded.
 
 ### Associations on existing models
 
@@ -116,7 +121,9 @@ column.
 - `test/models/budget_request_test.rb`: validations, month normalization,
   the dollar to cents conversion, the requester must be a budget member, the
   rich-text description saves, destroying a budget destroys its requests, and
-  removing the requester keeps the request with `requested_by` set to `nil`.
+  a request can still be updated after its requester is removed.
+- `test/models/user_test.rb`: removing a user keeps their requests, with
+  `requested_by` set to `nil`.
 - Fixtures in `test/fixtures/budget_requests.yml` for `budgets(:household)`.
 
 ### Docs
