@@ -75,4 +75,29 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     delete session_path
     assert_redirected_to new_session_path
   end
+
+  test "the theme can be changed and applies to the next page" do
+    sign_in_as users(:member)
+    patch settings_path, params: { first_name: "Morgan", last_name: "Member", theme: "light" }
+
+    assert_equal "light", users(:member).reload.theme
+    follow_redirect!
+    assert_select "body.light"
+  end
+
+  test "the edit page offers three themes with the saved one checked" do
+    sign_in_as users(:member)
+    get edit_settings_path
+
+    assert_select "input[type=radio][name=theme]", 3
+    assert_select "input[type=radio][name=theme][value=dark][checked]"
+  end
+
+  test "an unknown theme is rejected" do
+    sign_in_as users(:member)
+    patch settings_path, params: { first_name: "Morgan", last_name: "Member", theme: "blue" }
+
+    assert_response :unprocessable_content
+    assert_equal "dark", users(:member).reload.theme
+  end
 end

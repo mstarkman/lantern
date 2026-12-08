@@ -6,6 +6,8 @@
 class Components::Layouts::App < Components::Layouts::Base
   private
 
+  def theme = Current.user.theme
+
   def page(&)
     SidebarWrapper do
       render Components::AppSidebar.new(user: Current.user, current_path: view_context.request.path)

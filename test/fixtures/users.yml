@@ -11,6 +11,7 @@ member:
   email_address: member@markstarkman.com
   first_name: Morgan
   last_name: Member
+  theme: dark
   password_digest: <%= password_digest %>
 
 invitee:
