@@ -157,4 +157,41 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
 
     assert_not users(:member).reload.admin?
   end
+
+  test "remove a user" do
+    member = users(:member)
+    member.sessions.create!
+    sign_in_as users(:admin)
+
+    assert_difference("User.count", -1) { delete admin_user_path(member) }
+
+    assert_redirected_to admin_users_path
+    assert_equal "Removed Morgan Member", flash[:notice]
+    assert_equal 0, Session.where(user_id: member.id).count
+  end
+
+  test "admins can't remove themselves" do
+    sign_in_as users(:admin)
+
+    assert_no_difference("User.count") { delete admin_user_path(users(:admin)) }
+
+    assert_redirected_to admin_users_path
+    assert_equal "You can't remove yourself", flash[:alert]
+  end
+
+  test "non-admins get 404 on remove" do
+    sign_in_as users(:member)
+
+    assert_no_difference("User.count") { delete admin_user_path(users(:admin)) }
+    assert_response :not_found
+  end
+
+  test "every row but your own has a remove button" do
+    sign_in_as users(:admin)
+    get admin_users_path
+
+    assert_select "tr[data-user-id='#{users(:member).id}'] form[action='#{admin_user_path(users(:member))}'] input[name=_method][value=delete]"
+    assert_select "tr[data-user-id='#{users(:admin).id}'] [data-controller=ruby-ui--alert-dialog]", 0
+    assert_select "tr[data-user-id='#{users(:admin).id}'] form[action='#{admin_user_path(users(:admin))}']", 0
+  end
 end

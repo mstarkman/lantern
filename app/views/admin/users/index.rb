@@ -89,6 +89,29 @@ class Views::Admin::Users::Index < Views::Base
         end
       end
       Link(href: edit_admin_user_path(user), variant: :outline, size: :sm) { "Edit" }
+      remove_dialog(user) unless user == Current.user
+    end
+  end
+
+  # AlertDialogAction is a <button>, and a form can't go inside one, so the
+  # confirm button is a submit button in its own DELETE form.
+  def remove_dialog(user)
+    AlertDialog do
+      AlertDialogTrigger do
+        Button(variant: :destructive, size: :sm) { "Remove" }
+      end
+      AlertDialogContent do
+        AlertDialogHeader do
+          AlertDialogTitle { "Remove #{user.full_name}?" }
+          AlertDialogDescription { "This deletes their account." }
+        end
+        AlertDialogFooter do
+          AlertDialogCancel { "Cancel" }
+          RailsForm(action: admin_user_path(user), method: :delete) do
+            Button(variant: :destructive, type: :submit) { "Remove" }
+          end
+        end
+      end
     end
   end
 end

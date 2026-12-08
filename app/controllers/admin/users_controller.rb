@@ -1,7 +1,7 @@
 # The admin's Manage users page: everyone with an account or a pending
-# invitation, the form to invite someone new, and editing a user's details.
+# invitation, the form to invite someone new, and editing or removing a user.
 class Admin::UsersController < Admin::BaseController
-  before_action :set_user, only: %i[edit update]
+  before_action :set_user, only: %i[edit update destroy]
 
   def index
     render Views::Admin::Users::Index.new(users: User.for_admin_list, invite: User.new)
@@ -18,6 +18,17 @@ class Admin::UsersController < Admin::BaseController
       redirect_to admin_users_path, notice: "Saved #{@user.full_name}"
     else
       render Views::Admin::Users::Edit.new(user: @user), status: :unprocessable_content
+    end
+  end
+
+  # Removing a user deletes the account and its sessions (signing them out).
+  # Admins can't remove themselves, so there's always at least one admin.
+  def destroy
+    if @user == Current.user
+      redirect_to admin_users_path, alert: "You can't remove yourself"
+    else
+      @user.destroy!
+      redirect_to admin_users_path, notice: "Removed #{@user.full_name}"
     end
   end
 
