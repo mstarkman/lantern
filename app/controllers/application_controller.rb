@@ -1,6 +1,7 @@
 # Base controller for every page. Every page renders inside the public
 # layout.
 class ApplicationController < ActionController::Base
+  include Authentication
   layout -> { Components::Layouts::Public }
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.

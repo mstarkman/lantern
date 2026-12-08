@@ -9,7 +9,16 @@ class LayoutsTest < ActionDispatch::IntegrationTest
     assert_select "head script[type=importmap]"
     assert_select "body > header a[href='/']", /Lantern/
     assert_select "body > header nav a[href='/#how-it-works']", "How it works"
+    assert_select "body > header nav a[href='#{new_session_path}']", "Sign in"
     assert_select "body > main h1"
     assert_select "body > footer", /still being built/
+  end
+
+  test "signed-in visitors see a link into the app on the public layout" do
+    sign_in_as users(:member)
+    get root_url
+
+    assert_select "body > header nav a[href='#{home_path}']", "Open Lantern"
+    assert_select "body > header nav a[href='#{new_session_path}']", false
   end
 end

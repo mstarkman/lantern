@@ -4,7 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). There are no domain models yet. The routes are the `/up` health check, the public landing page at `/` (`LandingController#index`, rendering `app/views/landing/index.rb`, whose example budget is hard-coded sample data), and the home page at `/home` (`HomeController#show`, a placeholder that is public until sign-in exists).
+Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). The models are `User`, `Session` and `Current` (authentication only; there are no budget models yet). The routes are the `/up` health check, the public landing page at `/` (`LandingController#index`, rendering `app/views/landing/index.rb`, whose example budget is hard-coded sample data), sign-in at `/session` and password reset at `/passwords`, and the home page at `/home` (`HomeController#show`, a placeholder that requires sign-in).
+
+## Authentication
+
+Every controller requires sign-in (the `Authentication` concern, included in `ApplicationController`) unless it calls `allow_unauthenticated_access`. Controllers for signed-in pages inherit `SignedInController`, which uses the App layout. There is no sign-up, and none should be added: the app is invite-only.
 
 ## Stack
 
