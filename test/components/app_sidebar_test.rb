@@ -32,14 +32,16 @@ class AppSidebarTest < ActionDispatch::IntegrationTest
       assert_select "a[href='#{edit_settings_path}']", /Settings/
       assert_select "form[action='#{session_path}'] input[name=_method][value=delete]"
       assert_select "a", text: /Manage users/, count: 0
+      assert_select "a", text: /Manage budgets/, count: 0
     end
   end
 
-  test "admins also get manage users" do
+  test "admins also get manage users and manage budgets" do
     sign_in_as users(:admin)
     get dashboard_path
 
     assert_select "#{DESKTOP} [data-sidebar=footer] a[href='#{admin_users_path}']", /Manage users/
+    assert_select "#{DESKTOP} [data-sidebar=footer] a[href='#{admin_budgets_path}']", /Manage budgets/
   end
 
   test "the old header is gone" do

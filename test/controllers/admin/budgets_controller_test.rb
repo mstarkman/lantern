@@ -1,0 +1,148 @@
+require "test_helper"
+
+class Admin::BudgetsControllerTest < ActionDispatch::IntegrationTest
+  test "signed-out visitors are sent to sign in" do
+    get admin_budgets_path
+    assert_redirected_to new_session_path
+  end
+
+  test "non-admins get 404 on every action" do
+    sign_in_as users(:member)
+    budget = budgets(:household)
+
+    get admin_budgets_path
+    assert_response :not_found
+    post admin_budgets_path, params: { name: "Sneaky", user_id: users(:member).id }
+    assert_response :not_found
+    get edit_admin_budget_path(budget)
+    assert_response :not_found
+    patch admin_budget_path(budget), params: { name: "Mine" }
+    assert_response :not_found
+    assert_equal "Household", budget.reload.name
+  end
+
+  test "admins see every budget by name with its member count and an edit link" do
+    sign_in_as users(:admin)
+    get admin_budgets_path
+
+    assert_response :success
+    assert_select "head title", "Manage budgets · Lantern"
+    names = css_select("tbody tr[data-budget-id] td:first-child").map { |cell| cell.text.strip }
+    assert_equal [ "Household", "Vacation fund" ], names
+    assert_select "tr[data-budget-id='#{budgets(:household).id}'] td", "2"
+    assert_select "tr[data-budget-id='#{budgets(:vacation_fund).id}'] td", "1"
+    Budget.find_each { |budget| assert_select "a[href='#{edit_admin_budget_path(budget)}']", "Edit" }
+    assert_select "td", text: /No admin/, count: 0
+  end
+
+  test "names sort ignoring case" do
+    sign_in_as users(:admin)
+    budget = Budget.new(name: "apartment")
+    budget.memberships.build(user: users(:admin), access_level: :admin)
+    budget.save!
+    get admin_budgets_path
+
+    names = css_select("tbody tr[data-budget-id] td:first-child").map { |cell| cell.text.strip }
+    assert_equal [ "apartment", "Household", "Vacation fund" ], names
+  end
+
+  test "the new budget form defaults the first member to the signed-in admin" do
+    sign_in_as users(:admin)
+    get admin_budgets_path
+
+    assert_select "form[action='#{admin_budgets_path}']" do
+      assert_select "input[name=name]"
+      assert_select "select[name=user_id] option[selected][value='#{users(:admin).id}']", "Mark Starkman"
+      assert_select "select[name=user_id] option[value='#{users(:invitee).id}']", "invitee@example.com"
+    end
+  end
+
+  test "budgets left without an admin are flagged" do
+    second_admin = User.create!(email_address: "second@example.com", first_name: "Sam", last_name: "Second",
+                                password: "Foobarbaz!12", admin: true)
+    users(:admin).destroy!
+    sign_in_as second_admin
+    get admin_budgets_path
+
+    assert_select "tr[data-budget-id='#{budgets(:household).id}'] td", /No admin/
+    assert_select "tr[data-budget-id='#{budgets(:vacation_fund).id}'] td", /No admin/
+    assert_select "tr[data-budget-id='#{budgets(:vacation_fund).id}'] td", "0"
+  end
+
+  test "with no budgets, the page says so" do
+    Budget.destroy_all
+    sign_in_as users(:admin)
+    get admin_budgets_path
+
+    assert_select "p", "No budgets yet."
+    assert_select "table", 0
+  end
+
+  test "creating a budget makes the first member its admin" do
+    sign_in_as users(:admin)
+
+    assert_difference -> { Budget.count }, 1 do
+      post admin_budgets_path, params: { name: "Groceries", user_id: users(:member).id }
+    end
+
+    budget = Budget.find_by!(name: "Groceries")
+    assert_equal [ [ users(:member), "admin" ] ], budget.memberships.map { |m| [ m.user, m.access_level ] }
+    assert_redirected_to edit_admin_budget_path(budget)
+    follow_redirect!
+    assert_select "#flash-success", "Created Groceries"
+  end
+
+  test "a blank name is shown as an error" do
+    sign_in_as users(:admin)
+
+    assert_no_difference -> { Budget.count } do
+      post admin_budgets_path, params: { name: " ", user_id: users(:admin).id }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "[data-ruby-ui--form-field-target=error]", "Name can't be blank"
+  end
+
+  test "an unknown first member is shown as an error" do
+    sign_in_as users(:admin)
+
+    assert_no_difference -> { Budget.count } do
+      post admin_budgets_path, params: { name: "Groceries", user_id: 0 }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "[data-ruby-ui--form-field-target=error]", "A budget needs at least one member."
+    assert_select "input[name=name][value=Groceries]"
+  end
+
+  test "the edit page has the rename form" do
+    sign_in_as users(:admin)
+    get edit_admin_budget_path(budgets(:household))
+
+    assert_response :success
+    assert_select "head title", "Household · Manage budgets · Lantern"
+    assert_select "h1", "Household"
+    assert_select "form[action='#{admin_budget_path(budgets(:household))}'] input[name=name][value=Household]"
+  end
+
+  test "renaming a budget" do
+    sign_in_as users(:admin)
+    patch admin_budget_path(budgets(:household)), params: { name: "Home" }
+
+    assert_redirected_to edit_admin_budget_path(budgets(:household))
+    assert_equal "Home", budgets(:household).reload.name
+    follow_redirect!
+    assert_select "#flash-success", "Saved Home"
+  end
+
+  test "a blank rename keeps the saved name in the title" do
+    sign_in_as users(:admin)
+    patch admin_budget_path(budgets(:household)), params: { name: "" }
+
+    assert_response :unprocessable_content
+    assert_select "head title", "Household · Manage budgets · Lantern"
+    assert_select "h1", "Household"
+    assert_select "[data-ruby-ui--form-field-target=error]", "Name can't be blank"
+    assert_equal "Household", budgets(:household).reload.name
+  end
+end
