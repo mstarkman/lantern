@@ -18,6 +18,7 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "head title", "Settings · Lantern"
     assert_select "input[name=first_name][value=Morgan]"
     assert_select "input[name=last_name][value=Member]"
+    assert_select "[data-name-required]", false
   end
 
   test "update saves names" do
@@ -50,6 +51,7 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_settings_path
     follow_redirect!
     assert_select "#flash-notice", "Add your name to continue"
+    assert_select "[data-name-required]", "Add your first and last name to start using Lantern."
 
     get edit_settings_path
     assert_response :success
