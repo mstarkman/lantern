@@ -53,9 +53,9 @@ class Components::Layouts::Base < Components::Base
     csrf_meta_tags
     csp_meta_tag
     yield
-    link(rel: "icon", href: "/icon.png", type: "image/png")
-    link(rel: "icon", href: "/icon.svg", type: "image/svg+xml")
-    link(rel: "apple-touch-icon", href: "/icon.png")
+    link(rel: "icon", href: Components::Logo.icon_path("icon.png"), type: "image/png")
+    link(rel: "icon", href: Components::Logo.icon_path("icon.svg"), type: "image/svg+xml")
+    link(rel: "apple-touch-icon", href: Components::Logo.icon_path("icon.png"))
     stylesheet_link_tag(:app, "data-turbo-track": "reload")
     javascript_importmap_tags
   end

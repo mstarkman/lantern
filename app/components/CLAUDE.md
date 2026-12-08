@@ -55,5 +55,8 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
   1. Copy `public/icon.svg` to `tmp/icon-png.svg`.
   2. In the copy, delete the `<style>` block and the `rx` attribute on the `<rect>`, and add the light-mode fills inline: `fill="#171717"` on the `<rect>`, `fill="#f59e0b"` on the first `<path>`, `fill="#fde68a"` on the second.
   3. Run `ruby -rvips -e 'Vips::Image.svgload("tmp/icon-png.svg").flatten(background: [23, 23, 23]).write_to_file("public/icon.png", compression: 9, strip: true)'`.
-- The icons aren't fingerprinted, and production serves `public/` with a one-year cache. When you change an icon's design after launch, give the files new names (for example `icon-v2.svg`) and update the links in `app/components/layouts/base.rb`, `app/views/pwa/manifest.json.erb` and `public/*.html`, or returning visitors keep the old one.
-- The static error pages in `public/*.html` link both icons by hand. `test/config/icons_test.rb` checks both links.
+- Browsers cache favicons hard, and production serves `public/` with a one-year cache, so every icon link carries a version: `Components::Logo.icon_path("icon.svg")` gives `/icon.svg?v=<ICON_VERSION>`. Link icons only through `icon_path`, as `app/components/layouts/base.rb` and `app/views/pwa/manifest.json.erb` do. The static error pages in `public/*.html` can't run Ruby, so they hard-code both links with `?v=`. Whenever you change `public/icon.svg` or `public/icon.png`:
+  1. Bump `Components::Logo::ICON_VERSION`.
+  2. In each error page (`public/400.html`, `404.html`, `406-unsupported-browser.html`, `422.html`, `500.html`), change the `?v=` to match.
+  3. Add the new files' digests to `ICON_DIGESTS` in `test/config/icons_test.rb` (`shasum -a 256 public/icon.svg public/icon.png`).
+  `test/config/icons_test.rb` fails if an icon file changes without a bump, or if an error page's `?v=` doesn't match.
