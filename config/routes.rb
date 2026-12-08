@@ -6,7 +6,7 @@ Rails.application.routes.draw do
   # Admin-only (Admin::BaseController returns 404 to everyone else). Manage users
   # at /admin/users; the invite form on that page posts to admin_invitations_path.
   namespace :admin do
-    resources :users, only: :index
+    resources :users, only: %i[index edit update]
     resources :invitations, only: :create do
       resource :resend, only: :create, module: :invitations
     end

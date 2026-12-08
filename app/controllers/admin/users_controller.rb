@@ -1,7 +1,52 @@
 # The admin's Manage users page: everyone with an account or a pending
-# invitation, and the form to invite someone new.
+# invitation, the form to invite someone new, and editing a user's details.
 class Admin::UsersController < Admin::BaseController
+  before_action :set_user, only: %i[edit update]
+
   def index
     render Views::Admin::Users::Index.new(users: User.for_admin_list, invite: User.new)
+  end
+
+  def edit
+    render Views::Admin::Users::Edit.new(user: @user)
+  end
+
+  def update
+    saved = @user.invited? ? update_invited_user : update_active_user
+
+    if saved
+      redirect_to admin_users_path, notice: "Saved #{@user.full_name}"
+    else
+      render Views::Admin::Users::Edit.new(user: @user), status: :unprocessable_content
+    end
+  end
+
+  private
+
+  def set_user
+    @user = User.find(params[:id])
+  end
+
+  # Active users must keep a first and last name (the :profile context).
+  def update_active_user
+    @user.assign_attributes(user_params)
+    @user.save(context: :profile)
+  end
+
+  # Invited users have no name yet (they enter it when they accept), so only
+  # their email can change. A new email gets a fresh invitation, which also
+  # invalidates the link sent to the old address.
+  def update_invited_user
+    @user.email_address = user_params[:email_address]
+    return true unless @user.email_address_changed?
+
+    User.transaction do
+      @user.save && @user.send_invitation!
+    end
+  end
+
+  # Never :admin: admins are made from the console only (see CLAUDE.md).
+  def user_params
+    params.permit(:first_name, :last_name, :email_address)
   end
 end

@@ -82,10 +82,13 @@ class Views::Admin::Users::Index < Views::Base
   end
 
   def actions(user)
-    return unless user.invited?
-
-    RailsForm(action: admin_invitation_resend_path(user), class: "inline") do
-      Button(type: :submit, variant: :outline, size: :sm) { "Resend" }
+    div(class: "flex justify-end gap-2") do
+      if user.invited?
+        RailsForm(action: admin_invitation_resend_path(user), class: "inline") do
+          Button(type: :submit, variant: :outline, size: :sm) { "Resend" }
+        end
+      end
+      Link(href: edit_admin_user_path(user), variant: :outline, size: :sm) { "Edit" }
     end
   end
 end
