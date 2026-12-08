@@ -15,14 +15,19 @@ class Components::Layouts::Base < Components::Base
     doctype
     html(lang: "en") do
       head { head_tags { yield(:head) } }
-      body(class: "bg-background text-foreground antialiased") { page(&) }
+      body(class: [ "bg-background text-foreground antialiased", theme ]) { page(&) }
     end
   end
 
   private
 
-  # The <body> contents. Subclasses render their header, `main { yield }`
-  # and any footer here.
+  # The color theme class on <body>: "light", "dark" or "system" (see
+  # app/assets/tailwind/application.css). Public pages always follow the
+  # device; Layouts::App uses the signed-in user's choice.
+  def theme = "system"
+
+  # The <body> contents. Subclasses render a <main> for the page (directly or
+  # through a component such as SidebarInset) and any header or footer.
   def page(&)
     raise NotImplementedError, "#{self.class} must define #page"
   end

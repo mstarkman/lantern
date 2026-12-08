@@ -203,4 +203,14 @@ class UserTest < ActiveSupport::TestCase
       assert_nil User.find_by_token_for(:invitation, token)
     end
   end
+
+  test "theme defaults to system" do
+    assert_equal "system", User.new.theme
+  end
+
+  test "theme must be light, dark or system" do
+    user = users(:admin)
+    assert_not user.update(theme: "blue")
+    assert user.errors.of_kind?(:theme, :inclusion)
+  end
 end

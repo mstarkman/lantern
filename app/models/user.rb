@@ -5,6 +5,10 @@ class User < ApplicationRecord
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :first_name, :last_name, with: ->(name) { name.squish }
 
+  # The color theme, set in Settings. "system" follows the device's light/dark
+  # setting. Layouts::App puts it on <body> as a class (see application.css).
+  enum :theme, { light: "light", dark: "dark", system: "system" }, default: :system, validate: true
+
   validates :email_address, presence: true, uniqueness: true,
     format: { with: URI::MailTo::EMAIL_REGEXP }
   validate :password_meets_rules, unless: -> { password.nil? }

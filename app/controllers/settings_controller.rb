@@ -25,6 +25,6 @@ class SettingsController < SignedInController
   end
 
   def settings_params
-    params.permit(:first_name, :last_name)
+    params.permit(:first_name, :last_name, :theme)
   end
 end

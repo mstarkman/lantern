@@ -34,5 +34,6 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 
 ## Styling
 
-- Theme colors are CSS variables in `app/assets/tailwind/application.css` (`--primary`, `--muted`, etc., with `.dark` overrides). Use the semantic classes (`bg-primary`, `text-muted-foreground`) rather than raw Tailwind colors, so the theme stays consistent.
+- Each user picks a theme in Settings (`users.theme`: `light`, `dark` or `system`). The layout puts it on `<body>` as a class (`Layouts::Base#theme`, which is `"system"` on public pages and `Current.user.theme` in `Layouts::App`). Tailwind's `dark:` variant applies under `.dark`, and under `.system` when the device is in dark mode (`@custom-variant dark` in `application.css`). Don't use RubyUI's `ThemeToggle`: it stores the choice in the browser, not on the account.
+- Theme colors are CSS variables in `app/assets/tailwind/application.css` (`--primary`, `--muted`, etc.). The dark values live in two blocks that must stay identical: `.dark` and `.system` inside `@media (prefers-color-scheme: dark)`. Use the semantic classes (`bg-primary`, `text-muted-foreground`) rather than raw Tailwind colors, so the theme stays consistent.
 - Classes passed to a component (`Card(class: "p-8")`) are merged with its defaults by `tailwind_merge`, so a caller's class wins over a conflicting default.

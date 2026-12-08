@@ -37,7 +37,7 @@ class Components::AppSidebar < Components::Base
     DropdownMenu(options: { placement: "top-start" }, class: "w-full") do
       DropdownMenuTrigger(class: "w-full") do
         SidebarMenuButton(size: :lg) do
-          Avatar(size: :sm) { AvatarFallback { @user.initials } }
+          Avatar(size: :sm) { AvatarFallback(class: "bg-sidebar-primary text-sidebar-primary-foreground") { @user.initials } }
           div(class: "grid min-w-0 flex-1 text-left leading-tight") do
             span(class: "truncate font-medium") { @user.full_name }
             span(class: "truncate text-xs text-muted-foreground") { @user.email_address } unless @user.name_missing?

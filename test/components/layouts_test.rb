@@ -21,4 +21,25 @@ class LayoutsTest < ActionDispatch::IntegrationTest
     assert_select "body > header nav a[href='#{dashboard_path}']", "Open Lantern"
     assert_select "body > header nav a[href='#{new_session_path}']", false
   end
+
+  test "signed-out pages use the system theme" do
+    get root_url
+    assert_select "body.system"
+  end
+
+  test "signed-in pages use the user's theme, public pages stay on system" do
+    sign_in_as users(:member)
+
+    get dashboard_path
+    assert_select "body.dark"
+
+    get root_url
+    assert_select "body.system"
+  end
+
+  test "the stylesheet maps the system theme to the OS dark setting" do
+    css = File.read(Rails.root.join("app/assets/tailwind/application.css"))
+    assert_match(/prefers-color-scheme: dark/, css)
+    assert_match(/\.system/, css)
+  end
 end
