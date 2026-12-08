@@ -58,12 +58,17 @@
   --success-foreground: hsl(0 0% 100%);
 
   /* Lantern's brand accent: Tailwind's indigo. Used sparingly (dashboard tiles
-     for now): brand for icons and text, brand-muted for soft fills,
-     brand-border and brand-border-strong (hover) for outlines. */
+     and primary buttons): brand for icons and text, brand-muted for soft
+     fills, brand-border and brand-border-strong (hover, focus rings) for
+     outlines, and brand-solid, brand-solid-hover and brand-solid-foreground
+     for the primary Button and Link variants. */
   --brand: oklch(51.1% 0.262 276.966); /* indigo-600 */
   --brand-muted: oklch(96.2% 0.018 272.314); /* indigo-50 */
   --brand-border: oklch(87% 0.065 274.039); /* indigo-200 */
   --brand-border-strong: oklch(67.3% 0.182 276.935); /* indigo-400 */
+  --brand-solid: oklch(51.1% 0.262 276.966); /* indigo-600 */
+  --brand-solid-hover: oklch(45.7% 0.24 277.023); /* indigo-700 */
+  --brand-solid-foreground: oklch(1 0 0); /* white */
 }
 
 /* Dark colors. Keep in sync with the .system block below. */
@@ -112,6 +117,9 @@
   --brand-muted: oklch(58.5% 0.233 277.117 / 0.15); /* indigo-500 at 15% */
   --brand-border: oklch(35.9% 0.144 278.697); /* indigo-900 */
   --brand-border-strong: oklch(45.7% 0.24 277.023); /* indigo-700 */
+  --brand-solid: oklch(51.1% 0.262 276.966); /* indigo-600 */
+  --brand-solid-hover: oklch(58.5% 0.233 277.117); /* indigo-500 */
+  --brand-solid-foreground: oklch(1 0 0); /* white */
 }
 
 /* The same dark colors for .system when the device is in dark mode.
@@ -162,6 +170,9 @@
     --brand-muted: oklch(58.5% 0.233 277.117 / 0.15); /* indigo-500 at 15% */
     --brand-border: oklch(35.9% 0.144 278.697); /* indigo-900 */
     --brand-border-strong: oklch(45.7% 0.24 277.023); /* indigo-700 */
+    --brand-solid: oklch(51.1% 0.262 276.966); /* indigo-600 */
+    --brand-solid-hover: oklch(58.5% 0.233 277.117); /* indigo-500 */
+    --brand-solid-foreground: oklch(1 0 0); /* white */
   }
 }
 
@@ -213,6 +224,9 @@
   --color-brand-muted: var(--brand-muted);
   --color-brand-border: var(--brand-border);
   --color-brand-border-strong: var(--brand-border-strong);
+  --color-brand-solid: var(--brand-solid);
+  --color-brand-solid-hover: var(--brand-solid-hover);
+  --color-brand-solid-foreground: var(--brand-solid-foreground);
 }
 
 /* Container settings */
