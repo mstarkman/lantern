@@ -33,6 +33,7 @@ class Admin::BudgetsControllerTest < ActionDispatch::IntegrationTest
     assert_select "tr[data-budget-id='#{budgets(:vacation_fund).id}'] td", "1"
     Budget.find_each { |budget| assert_select "a[href='#{edit_admin_budget_path(budget)}']", "Edit" }
     assert_select "td", text: /No admin/, count: 0
+    assert_select "[data-empty-state]", 0
   end
 
   test "names sort ignoring case" do

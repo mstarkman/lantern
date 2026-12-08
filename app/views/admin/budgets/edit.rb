@@ -65,14 +65,16 @@ class Views::Admin::Budgets::Edit < Views::Base
       end
       CardContent(class: "space-y-4") do
         # A budget loses its members when their accounts are removed.
-        next no_members if memberships.empty?
-
-        if admin_count.zero?
-          Alert(variant: :warning, role: "alert") do
-            AlertDescription { "This budget has no admin. Make someone an admin." }
+        if memberships.empty?
+          no_members
+        else
+          if admin_count.zero?
+            Alert(variant: :warning, role: "alert") do
+              AlertDescription { "This budget has no admin. Make someone an admin." }
+            end
           end
+          members_table
         end
-        members_table
       end
     end
   end

@@ -35,6 +35,7 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
       assert_equal [ budget_path(budgets(:household)), budget_path(budgets(:vacation_fund)) ], tiles.map { it["href"] }
       assert_equal [ "Household", "Vacation fund" ], tiles.map { it.at("h2").text }
     end
+    assert_select "main [data-empty-state]", 0
   end
 
   test "sorts budgets by name ignoring case" do
