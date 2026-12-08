@@ -59,4 +59,51 @@ class BudgetMembershipTest < ActiveSupport::TestCase
 
     assert_not users(:member).reload.admin?
   end
+
+  test "the last admin can't be made normal" do
+    membership = budget_memberships(:vacation_fund_admin)
+
+    assert_not membership.update(access_level: :normal)
+    assert_includes membership.errors[:base], "A budget needs at least one admin."
+    assert membership.reload.admin?
+  end
+
+  test "an admin can be made normal when another admin exists" do
+    budget_memberships(:household_member).admin!
+
+    assert budget_memberships(:household_admin).update(access_level: :normal)
+  end
+
+  test "the last admin can't be removed" do
+    membership = budget_memberships(:vacation_fund_admin)
+
+    assert_not membership.destroy
+    assert_includes membership.errors[:base], "A budget needs at least one admin."
+    assert BudgetMembership.exists?(membership.id)
+  end
+
+  test "a normal member can be removed" do
+    assert budget_memberships(:household_member).destroy
+  end
+
+  test "removing a user who is a budget's only admin still removes their memberships" do
+    users(:admin).destroy!
+
+    assert_empty BudgetMembership.where(user_id: users(:admin).id)
+  end
+
+  test "destroying a budget removes its last admin" do
+    assert_difference -> { BudgetMembership.count }, -1 do
+      budgets(:vacation_fund).destroy!
+    end
+  end
+
+  test "last_admin? is true only for a budget's only admin" do
+    assert budget_memberships(:vacation_fund_admin).last_admin?
+    assert budget_memberships(:household_admin).last_admin?
+    assert_not budget_memberships(:household_member).last_admin?
+
+    budget_memberships(:household_member).admin!
+    assert_not budget_memberships(:household_admin).last_admin?
+  end
 end
