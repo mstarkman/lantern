@@ -33,7 +33,37 @@ Every piece of work goes through a pull request that the user reviews and merges
    - **Assumptions and options:** every decision you made on the user's behalf (see below), what you chose, and the alternatives they can ask for instead.
    - **Verification:** which checks you ran and their results.
    - **Docs:** which docs you updated, or that none needed it.
+   - **Screenshots:** required for UI work (see "Screenshots for UI changes"). Never open or update a UI PR without them.
 5. **End by giving the user the PR URL.**
+
+### Screenshots for UI changes
+
+UI work is any change to what a user sees: Phlex views and components, layouts, mailer views, Stimulus controllers, Tailwind/CSS, routes, or a controller change that alters a rendered page, redirect or flash. Every PR with UI work ALWAYS includes a screenshot of each page and state it adds or changes (empty, filled, error and success states, and each email), so the user can review the UI from the PR. If you can't take them (Chrome fails, a page won't render), stop and tell the user. Don't open or update the PR without them.
+
+**Fixture data only.** The repo is public, and an uploaded PNG stays in its git history for good, even after it's replaced. Take screenshots only through the test script below, which uses test fixtures. Never take them from the development database, a real account, or a real email address.
+
+1. **Take them** with a throwaway Capybara script at `tmp/pr_screenshots_test.rb` (git ignores `tmp/`, so it's never committed). Its first line is `require "application_system_test_case"`, because a file outside `test/` doesn't load it on its own. It subclasses `ApplicationSystemTestCase` (headless Chrome, 1400x1400, fixtures loaded). For pages that need sign-in, sign in through the sign-in form as a fixture user first. It visits each page and calls `page.save_screenshot(Rails.root.join("tmp/pr-screenshots/<branch>/<NN>-<name>.png").to_s)`. Don't pass `full: true`: `full:` isn't a Selenium option, and Capybara hands it to Selenium's `save_screenshot`, which raises `ArgumentError` (unknown keyword). For a page taller than 1400px, call `page.current_window.resize_to(1400, <height>)` before the screenshot. Run it with `bin/rails test tmp/pr_screenshots_test.rb`. For an email:
+   - Render its HTML: `mail = SomeMailer.some_email(record)`, then `html = (mail.html_part || mail).body.to_s`.
+   - Visit any page, replace it with `page.execute_script("document.open(); document.write(arguments[0]); document.close();", html)`, then save the screenshot.
+
+   To get images that show the real page:
+   - **Pin light or dark mode.** Headless Chrome follows the host computer's dark mode, so the same script gives different images on different machines. In `setup`, call `page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: "light" } ])`; use `"dark"` for a dark-mode state. Clear it in `teardown` with `features: []`, or later tests in the same browser inherit it.
+   - **Wait for each page before saving.** After signing in through the form, wait for it to finish (`assert_no_current_path new_session_path`) before you `visit` anything, or the visit races the sign-in and you capture the sign-in page. Before each screenshot, assert something the page renders (`assert_text`, `assert_selector`), then `sleep 0.4` if a menu, dialog or sheet just opened, so its animation has finished.
+   - **Window size:** the default 1400x1400 is fine for most pages. For narrow-screen states, call `page.current_window.resize_to(390, 844)` before visiting the page. Chrome won't go below about 500px wide, which is still under Tailwind's `md` breakpoint. Reset it in `teardown` with `page.current_window.resize_to(1400, 1400)`, or later tests inherit the small window.
+   - **Stacks:** take each PR's screenshots on that PR's own branch (`git switch <branch>`, then `bin/rails tailwindcss:build`), so each PR shows its own state of the app. The script is in `tmp/`, so it stays put when you switch branches.
+2. **Look at every PNG** with the Read tool. Check that each one shows what its name says, and that it shows only fixture data. Fix the script or the UI until both hold.
+3. **Give them to the review panel** (workflow step 3) as local paths (`tmp/pr-screenshots/<branch>/`), alongside the title, description and diff. In the description, the image URLs from step 5 won't resolve yet. The panel checks each image against its heading.
+4. **Upload them only after the panel approves**, just before you push the branch (and open the PR, if it's new). They go to the `pr-screenshots` branch, which is never merged, with one folder per PR branch.
+   - **If the branch is missing:** `git ls-remote --heads origin pr-screenshots` prints nothing. Create it empty without touching the working tree: `git push origin "$(git commit-tree "$(git hash-object -t tree -w /dev/null)" -m "PR screenshots (never merged)"):refs/heads/pr-screenshots"`.
+   - **Upload each file** through the GitHub API, so the working tree isn't touched. Always send the body from a file with `--input`: base64 on the command line fails for larger PNGs, at about 96 KB on Linux. Build the body with Ruby, then send it:
+
+     ```sh
+     ruby -rjson -rbase64 -e 'b = { message: "Screenshots for #{ARGV[1]}", branch: "pr-screenshots", content: Base64.strict_encode64(File.binread(ARGV[0])) }; b[:sha] = ARGV[2] if ARGV[2]; puts JSON.generate(b)' <png> <branch> > <scratchpad>/body.json
+     gh api -X PUT "repos/{owner}/{repo}/contents/<branch>/<file>" --input <scratchpad>/body.json
+     ```
+   - **To replace a file,** pass its current sha as the Ruby command's third argument: `$(gh api "repos/{owner}/{repo}/contents/<branch>/<file>?ref=pr-screenshots" -q .sha)`.
+5. **Show them** in a `## Screenshots` section at the end of the PR description. Give each image a `### <page – state>` heading and `![<page – state>](https://github.com/{owner}/{repo}/blob/pr-screenshots/<branch>/<file>?raw=true)`. Here `{owner}/{repo}` must be written out literally: get it with `gh repo view --json nameWithOwner -q .nameWithOwner`.
+6. **Keep them current.** After any change that affects the UI, including changes made for review comments, re-run the script and check the PNGs again. The panel reviews them before you push. Then re-upload with `sha`, keeping the same URLs.
 
 ### Prefer PR stacks
 
@@ -49,7 +79,7 @@ Keep every PR small enough to review in a few minutes: one concern per PR. When 
 
 ### Responding to PR review comments
 
-Read every comment with `gh pr view <n> --comments` and the inline ones with `gh api repos/{owner}/{repo}/pulls/<n>/comments`. Check out the PR's branch (`git switch <branch>`), make the changes, and run the checks again. Run the review panel on the updated PR before pushing (see step 3 of the workflow). Push to the same branch, and update the PR description if its summary or assumptions changed. Then reply on the PR to each comment you acted on: an inline comment gets a reply in its thread (`gh api repos/{owner}/{repo}/pulls/<n>/comments/<id>/replies -f body=...`), and a general comment gets `gh pr comment <n> --body ...`. Each reply says what you changed, the commit, any assumptions, and the user's options. Also tell the user in the conversation, with the PR URL.
+Read every comment with `gh pr view <n> --comments` and the inline ones with `gh api repos/{owner}/{repo}/pulls/<n>/comments`. Check out the PR's branch (`git switch <branch>`), make the changes, and run the checks again. If the changes affect the UI, retake and re-upload the screenshots (see "Screenshots for UI changes"). Run the review panel on the updated PR before pushing (see step 3 of the workflow). Push to the same branch, and update the PR description if its summary or assumptions changed. Then reply on the PR to each comment you acted on: an inline comment gets a reply in its thread (`gh api repos/{owner}/{repo}/pulls/<n>/comments/<id>/replies -f body=...`), and a general comment gets `gh pr comment <n> --body ...`. Each reply says what you changed, the commit, any assumptions, and the user's options. Also tell the user in the conversation, with the PR URL.
 
 ### Ask as few questions as possible
 
@@ -108,7 +138,7 @@ Run each of these and confirm it passes. Don't commit if any of them fails, and 
 
 1. `bin/rubocop`: no offenses.
 2. `bin/rails test`: 0 failures, 0 errors.
-3. `bin/rails test:system`, if the change touches anything a user sees (views, layouts, Stimulus controllers, Tailwind/CSS, routes, or controller responses).
+3. `bin/rails test:system`, if the change is UI work (as defined in "Screenshots for UI changes").
 4. `bin/brakeman --no-pager` and `bin/bundler-audit`, if the change touches controllers, params handling, SQL, or the Gemfile.
 
 `bin/ci` runs 1, 2 and 4 together but leaves out 3.
