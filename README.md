@@ -2,7 +2,7 @@
 
 Lantern is a personal budgeting tool for keeping track of our spending and planning our budget.
 
-It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, and CI are in place, but there are no domain features yet. The root page (`LandingController`, `app/views/landing/index.rb`) is a landing page that shows an example budget built from hard-coded sample data. Users sign in at `/session` with an email address and password, and can reset a forgotten password by email at `/passwords/new`. In development that email goes only to Mailpit (http://localhost:8025); no real mail is sent until production mail is set up. There is no sign-up. `/home` is a placeholder for the signed-in home page and requires sign-in. Every user has a first and last name: invitees enter theirs when they accept, and anyone signed in without one is sent to Settings (`/settings/edit`) until they add it.
+It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, and CI are in place, but there are no domain features yet. The root page (`LandingController`, `app/views/landing/index.rb`) is a landing page that shows an example budget built from hard-coded sample data. Users sign in at `/session` with an email address and password, and can reset a forgotten password by email at `/passwords/new`. In development that email goes only to Mailpit (http://localhost:8025); no real mail is sent until production mail is set up. There is no sign-up. `/dashboard` is a placeholder for the signed-in dashboard and requires sign-in. Every user has a first and last name: invitees enter theirs when they accept, and anyone signed in without one is sent to Settings (`/settings/edit`) until they add it.
 
 ## Accounts and invitations
 

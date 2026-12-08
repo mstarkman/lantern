@@ -24,7 +24,7 @@ class Components::Layouts::Public < Components::Layouts::Base
       nav(class: "flex items-center gap-2") do
         Link(href: root_path(anchor: "how-it-works"), variant: :ghost) { "How it works" }
         if authenticated?
-          Link(href: home_path, variant: :primary) { "Open Lantern" }
+          Link(href: dashboard_path, variant: :primary) { "Open Lantern" }
         else
           Link(href: new_session_path, variant: :primary) { "Sign in" }
         end

@@ -24,7 +24,7 @@ class InvitationsTest < ApplicationSystemTestCase
     fill_in "New password", with: "Friendpass!34"
     fill_in "Confirm password", with: "Friendpass!34"
     click_on "Save and sign in"
-    assert_current_path home_path
+    assert_current_path dashboard_path
     assert_text "friend@example.com"
   end
 end

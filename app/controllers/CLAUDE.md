@@ -24,6 +24,6 @@ end
 
 That routes to `Admin::Invitations::ResendsController#create` in `app/controllers/admin/invitations/resends_controller.rb`, and the helper is `admin_invitation_resend_path(invitation)`. Its tests go in `test/controllers/admin/invitations/resends_controller_test.rb`.
 
-For a page with one instance per user, such as a home page or settings, use a singular `resource` (`resource :home, only: :show`, `resource :settings, only: %i[edit update]`), which routes to the plural controller (`HomesController`, `SettingsController`).
+For a page with one instance per user, such as a dashboard or settings, use a singular `resource` (`resource :dashboard, only: :show`, `resource :settings, only: %i[edit update]`), which routes to the plural controller (`DashboardsController`, `SettingsController`).
 
 Limit each resource to the actions its controller has with `only:`. `test/routing/routes_test.rb` fails if any route points at an action its controller doesn't define.

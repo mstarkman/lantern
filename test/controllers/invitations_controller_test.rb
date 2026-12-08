@@ -17,7 +17,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
 
   test "setting a valid password signs in and lands on home" do
     patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
-    assert_redirected_to home_path
+    assert_redirected_to dashboard_path
     assert_not @invitee.reload.invited?
     follow_redirect!
     assert_response :success
@@ -47,13 +47,13 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "abcdefghijkl", password_confirmation: "abcdefghijkl" }
     assert_response :unprocessable_content
     patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
-    assert_redirected_to home_path
+    assert_redirected_to dashboard_path
     assert_not @invitee.reload.invited?
   end
 
   test "replaying the accept after success is rejected" do
     patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
-    assert_redirected_to home_path
+    assert_redirected_to dashboard_path
     sign_out
     patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "Another!pass34", password_confirmation: "Another!pass34" }
     assert_redirected_to new_session_path

@@ -18,7 +18,7 @@ class LayoutsTest < ActionDispatch::IntegrationTest
     sign_in_as users(:member)
     get root_url
 
-    assert_select "body > header nav a[href='#{home_path}']", "Open Lantern"
+    assert_select "body > header nav a[href='#{dashboard_path}']", "Open Lantern"
     assert_select "body > header nav a[href='#{new_session_path}']", false
   end
 end

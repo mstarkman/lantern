@@ -21,8 +21,8 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   root "landing#index"
 
-  # The signed-in home page at /home. Requires sign-in (HomesController inherits SignedInController).
-  resource :home, only: :show
+  # The signed-in dashboard at /dashboard. Requires sign-in (DashboardsController inherits SignedInController).
+  resource :dashboard, only: :show
 
   # Your own name (and, later, theme). Nameless users are sent here (SignedInController#require_name).
   resource :settings, only: %i[edit update]
