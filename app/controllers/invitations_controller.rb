@@ -7,7 +7,8 @@ class InvitationsController < ApplicationController
   end
 
   def update
-    if @user.accept_invitation(password: params[:password], password_confirmation: params[:password_confirmation])
+    if @user.accept_invitation(first_name: params[:first_name].to_s, last_name: params[:last_name].to_s,
+                               password: params[:password], password_confirmation: params[:password_confirmation])
       start_new_session_for(@user)
       redirect_to home_path
     else
