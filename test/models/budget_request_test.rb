@@ -157,4 +157,12 @@ class BudgetRequestTest < ActiveSupport::TestCase
     assert request.valid?
     assert_equal 45000, request.amount_cents
   end
+
+  test "can't have its requester cleared by hand" do
+    request = budget_requests(:groceries)
+    request.requested_by = nil
+
+    assert_not request.valid?
+    assert_includes request.errors[:requested_by], "can't be blank"
+  end
 end

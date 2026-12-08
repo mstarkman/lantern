@@ -4,7 +4,8 @@
 # reads and writes dollars.
 class BudgetRequest < ApplicationRecord
   belongs_to :budget
-  # Optional only so the request outlives a removed user. On create it is
+  # Optional only so the request outlives a removed user (the database nulls
+  # it, skipping validations). On create or when the requester changes it is
   # required, and on create or whenever the budget or requester changes it
   # must be a member of the budget.
   belongs_to :requested_by, class_name: "User", optional: true
@@ -17,7 +18,7 @@ class BudgetRequest < ApplicationRecord
   validates :title, presence: true, length: { maximum: 200 }
   validates :month, presence: true
   validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
-  validates :requested_by, presence: true, on: :create
+  validates :requested_by, presence: true, if: -> { new_record? || will_save_change_to_requested_by_id? }
   validate :requester_is_a_member, if: -> { new_record? || will_save_change_to_budget_id? || will_save_change_to_requested_by_id? }
   validate { errors.add(:amount, @amount_error) if @amount_error }
 
