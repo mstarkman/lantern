@@ -1,0 +1,71 @@
+require "test_helper"
+
+class SettingsControllerTest < ActionDispatch::IntegrationTest
+  test "settings is a singular resource served by SettingsController" do
+    assert_routing({ method: "get", path: "/settings/edit" }, { controller: "settings", action: "edit" })
+    assert_routing({ method: "patch", path: "/settings" }, { controller: "settings", action: "update" })
+  end
+
+  test "signed-out visitors are sent to sign in" do
+    get edit_settings_path
+    assert_redirected_to new_session_path
+  end
+
+  test "edit shows the name form" do
+    sign_in_as users(:member)
+    get edit_settings_path
+    assert_response :success
+    assert_select "head title", "Settings · Lantern"
+    assert_select "input[name=first_name][value=Morgan]"
+    assert_select "input[name=last_name][value=Member]"
+  end
+
+  test "update saves names" do
+    sign_in_as users(:member)
+    patch settings_path, params: { first_name: "Mo", last_name: "Member" }
+    assert_redirected_to edit_settings_path
+    follow_redirect!
+    assert_select "[data-flash=notice]", "Settings saved"
+    assert_equal "Mo Member", users(:member).reload.full_name
+  end
+
+  test "blank names re-render with an error" do
+    sign_in_as users(:member)
+    patch settings_path, params: { first_name: " ", last_name: "Member" }
+    assert_response :unprocessable_content
+    assert_select "[data-ruby-ui--form-field-target=error]", /can't be blank/
+    assert_equal "Morgan", users(:member).reload.first_name
+  end
+
+  test "admin can't be set through settings" do
+    sign_in_as users(:member)
+    patch settings_path, params: { first_name: "Morgan", last_name: "Member", admin: true }
+    assert_not users(:member).reload.admin?
+  end
+
+  test "nameless users are sent to settings" do
+    users(:member).update_columns(first_name: nil)
+    sign_in_as users(:member)
+    get home_path
+    assert_redirected_to edit_settings_path
+    follow_redirect!
+    assert_select "[data-flash=notice]", "Add your name to continue"
+
+    get edit_settings_path
+    assert_response :success
+  end
+
+  test "nameless admins are sent to settings from admin pages" do
+    users(:admin).update_columns(first_name: nil)
+    sign_in_as users(:admin)
+    get admin_invitations_path
+    assert_redirected_to edit_settings_path
+  end
+
+  test "sign out still works without a name" do
+    users(:member).update_columns(first_name: nil)
+    sign_in_as users(:member)
+    delete session_path
+    assert_redirected_to new_session_path
+  end
+end
