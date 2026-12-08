@@ -74,7 +74,7 @@ class Admin::BudgetsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:admin)
     get admin_budgets_path
 
-    assert_select "p", "No budgets yet."
+    assert_select "[data-empty-state] [role=heading]", "No budgets yet"
     assert_select "table", 0
   end
 
@@ -216,5 +216,17 @@ class Admin::BudgetsControllerTest < ActionDispatch::IntegrationTest
     get edit_admin_budget_path(budgets(:household))
 
     assert_select "[role=alert]", /This budget has no admin/
+    assert_select "[data-empty-state]", 0
+  end
+
+  test "the edit page shows an empty state for a budget with no members" do
+    budgets(:vacation_fund).memberships.delete_all
+    sign_in_as users(:admin)
+    get edit_admin_budget_path(budgets(:vacation_fund))
+
+    assert_select "[data-empty-state] [role=heading]", "No one is in this budget"
+    assert_select "[role=alert]", text: /This budget has no admin/, count: 0
+    assert_select "tr[data-membership-id]", 0
+    assert_select "form[action='#{admin_budget_memberships_path(budgets(:vacation_fund))}']"
   end
 end

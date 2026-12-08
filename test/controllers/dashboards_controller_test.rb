@@ -85,6 +85,15 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     get dashboard_url
 
     assert_select "main a[data-budget-tile]", 0
-    assert_select "main", text: /No budgets yet/
+    assert_select "main [data-empty-state] [role=heading]", "No budgets yet"
+    assert_select "main [data-empty-state] a", 0
+  end
+
+  test "an app admin with no budgets gets a link to create one" do
+    BudgetMembership.where(user: users(:admin)).delete_all
+    sign_in_as users(:admin)
+    get dashboard_url
+
+    assert_select "main [data-empty-state] a[href=?]", admin_budgets_path, text: "Create a budget"
   end
 end

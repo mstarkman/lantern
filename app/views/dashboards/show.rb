@@ -2,7 +2,8 @@
 
 # The signed-in dashboard: one tile per budget the user belongs to, each
 # linking to the budget's page, with an "Admin" badge where the user is an
-# admin of that budget. A user with no budgets sees an empty state.
+# admin of that budget. A user with no budgets sees an empty state (with a
+# Create a budget button for app admins).
 class Views::Dashboards::Show < Views::Base
   include Phlex::Rails::Helpers::ContentFor
 
@@ -54,14 +55,24 @@ class Views::Dashboards::Show < Views::Base
     end
   end
 
+  # App admins can create budgets, so they get a way to start one. Everyone
+  # else waits to be added.
   def no_budgets
-    Card(class: "max-w-xl") do
-      CardHeader do
-        CardTitle { "No budgets yet" }
-        CardDescription do
-          "When someone adds you to a budget, it will show up here."
+    if Current.user.admin?
+      render Components::EmptyState.new(
+        icon: :wallet, title: "No budgets yet",
+        description: "Create a budget and add the people you share it with. It will show up here as a tile."
+      ) do
+        Link(href: admin_budgets_path, variant: :primary, class: "gap-1.5") do
+          Lucide::Plus(class: "size-4")
+          span { "Create a budget" }
         end
       end
+    else
+      render Components::EmptyState.new(
+        icon: :wallet, title: "No budgets yet",
+        description: "When someone adds you to a budget, it will show up here as a tile you can open."
+      )
     end
   end
 end
