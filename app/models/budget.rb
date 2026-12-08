@@ -15,6 +15,6 @@ class Budget < ApplicationRecord
   # (budget.memberships.build(user:, access_level: :admin)) so it never exists
   # without anyone who can open it.
   def has_a_member
-    errors.add(:base, "needs at least one member") if memberships.empty?
+    errors.add(:base, "A budget needs at least one member.") if memberships.empty?
   end
 end

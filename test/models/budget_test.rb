@@ -16,7 +16,7 @@ class BudgetTest < ActiveSupport::TestCase
     budget = Budget.new(name: "Vacation")
 
     assert_not budget.valid?
-    assert_includes budget.errors[:base], "needs at least one member"
+    assert_includes budget.errors[:base], "A budget needs at least one member."
   end
 
   test "requires a name" do
