@@ -1,6 +1,10 @@
 require "test_helper"
 
-class HomeControllerTest < ActionDispatch::IntegrationTest
+class HomesControllerTest < ActionDispatch::IntegrationTest
+  test "home is a singular resource served by HomesController" do
+    assert_routing({ method: "get", path: "/home" }, { controller: "homes", action: "show" })
+  end
+
   test "signed-out visitors are sent to sign in" do
     get home_url
     assert_redirected_to new_session_path

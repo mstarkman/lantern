@@ -1,6 +1,6 @@
 Rails.application.routes.draw do
-  resource :session
-  resources :passwords, param: :token
+  resource :session, only: %i[new create destroy]
+  resources :passwords, param: :token, only: %i[new create edit update]
   resources :invitations, param: :token, only: %i[edit update]
 
   namespace :admin do
@@ -21,6 +21,6 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   root "landing#index"
 
-  # The signed-in home page. Requires sign-in (HomeController inherits SignedInController).
-  get "home" => "home#show", as: :home
+  # The signed-in home page at /home. Requires sign-in (HomesController inherits SignedInController).
+  resource :home, only: :show
 end

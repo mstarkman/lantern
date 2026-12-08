@@ -1,6 +1,6 @@
 # The app's home page. It requires sign-in (see SignedInController).
-class HomeController < SignedInController
+class HomesController < SignedInController
   def show
-    render Views::Home::Show.new
+    render Views::Homes::Show.new
   end
 end

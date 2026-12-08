@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). The models are `User`, `Session` and `Current` (authentication only; there are no budget models yet). The routes are the `/up` health check, the public landing page at `/` (`LandingController#index`, rendering `app/views/landing/index.rb`, whose example budget is hard-coded sample data), sign-in at `/session` and password reset at `/passwords`, and invitations at `/invitations/:token/edit` (set a password from an emailed link, no sign-in needed), the admin-only `/admin/invitations` page (`Admin::BaseController` returns 404 to non-admins), and the home page at `/home` (`HomeController#show`, a placeholder that requires sign-in).
+Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). The models are `User`, `Session` and `Current` (authentication only; there are no budget models yet). The routes are the `/up` health check, the public landing page at `/` (`LandingController#index`, rendering `app/views/landing/index.rb`, whose example budget is hard-coded sample data), sign-in at `/session` and password reset at `/passwords`, and invitations at `/invitations/:token/edit` (set a password from an emailed link, no sign-in needed), the admin-only `/admin/invitations` page (`Admin::BaseController` returns 404 to non-admins), and the home page at `/home` (`HomesController#show`, a singular `resource :home`, a placeholder that requires sign-in).
 
 ## Authentication
 
@@ -73,7 +73,7 @@ Only ask before proceeding when a wrong guess would be expensive or hard to undo
 
 ## Routes: RESTful only
 
-Routes use only `resources`/`resource` with the seven standard actions. Never add custom member or collection actions or hand-written `get "x" => ...` paths. An extra action becomes a new nested resource with its own controller. See `app/controllers/CLAUDE.md` before changing `config/routes.rb` or adding a controller action.
+Routes use only `resources`/`resource` with the seven standard actions. Never add custom member or collection actions or hand-written `get "x" => ...` paths (the only exceptions are `root` and the generated `/up` health check). List each resource's actions with `only:`; `test/routing/routes_test.rb` fails if a route points at an action its controller doesn't have. An extra action becomes a new nested resource with its own controller. If a route truly can't be expressed that way, don't add it on your own. Ask the user with AskUserQuestion first, and only when absolutely necessary: say which route you need and why no resource fits, and add it only if they agree. See `app/controllers/CLAUDE.md` before changing `config/routes.rb` or adding a controller action.
 
 ## Dependencies: write it yourself first
 
