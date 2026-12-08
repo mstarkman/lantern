@@ -64,14 +64,26 @@ class Views::Admin::Budgets::Edit < Views::Base
         CardDescription { "Admins of this budget can manage it. Its last admin can't be made a member or removed." }
       end
       CardContent(class: "space-y-4") do
-        if admin_count.zero?
-          Alert(variant: :warning, role: "alert") do
-            AlertDescription { "This budget has no admin. Make someone an admin." }
+        # A budget loses its members when their accounts are removed.
+        if memberships.empty?
+          no_members
+        else
+          if admin_count.zero?
+            Alert(variant: :warning, role: "alert") do
+              AlertDescription { "This budget has no admin. Make someone an admin." }
+            end
           end
+          members_table
         end
-        members_table
       end
     end
+  end
+
+  def no_members
+    render Components::EmptyState.new(
+      icon: :users, title: "No one is in this budget", bordered: false,
+      description: 'Add someone below and tick "Budget admin" so the budget has someone to manage it.'
+    )
   end
 
   def members_table

@@ -35,6 +35,28 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 - Cards inside a `:form` or `:table` page take no `max-w-*` of their own.
 - Don't hand-write the column: `SidebarInset` is a flex column, so a wrapper without `w-full` silently shrinks to its content.
 
+## Empty states
+
+Every list page, and every list inside a page (a table, a grid of tiles, a card listing records), shows an empty state when it has nothing in it. Never render an empty table, an empty grid or a bare line of grey text. When you add a new list, add its empty state in the same PR, with a test and a screenshot of it.
+
+- Use `Components::EmptyState` (`app/components/empty_state.rb`), built on RubyUI's `Empty`:
+
+  ```ruby
+  render Components::EmptyState.new(icon: :wallet, title: "No budgets yet",
+                                    description: "When someone adds you to a budget, it will show up here.") do
+    Link(href: admin_budgets_path) { "Create a budget" }   # optional actions
+  end
+  ```
+
+  - `icon:` is a Lucide name as a snake_case symbol (`:wallet`, `:user_plus`). Pick the icon the list's items use elsewhere.
+  - `title:` says what's missing, in a few words ("No budgets yet", "It's just you so far").
+  - `description:` is one sentence on how the list gets filled: what the person can do, or what will happen.
+  - The block holds buttons (`Link` or a `RailsForm` button), only when the person can act and the way to act isn't already right above it. Show only actions the person is allowed to take (the Dashboard shows "Create a budget" to app admins only).
+  - `bordered: false` inside a `Card`, so there's no box inside a box (the Members card on a budget's edit page). It stands alone otherwise.
+- The empty state replaces the whole list (table headers included), not just its rows. A list that can never be empty (Manage users always has you) shows its empty state when only the always-present row is left, below that row.
+- The empty state's root has `data-empty-state`, and its title is `role="heading"` with `aria-level="2"`. Test it with `assert_select "[data-empty-state] [role=heading]", "No budgets yet"`.
+- Current uses: Dashboard (no budgets), Manage budgets (no budgets), Manage users (only you), a budget's edit page (no members).
+
 ## Forms and password fields
 
 - `Components::RailsForm` (`app/components/rails_form.rb`): use it for every form, never a bare `form` or `RubyUI::Form`. `RailsForm(action: path, method: :patch) { ... }` adds the CSRF token and the hidden `_method` input for PATCH, PUT and DELETE.

@@ -17,6 +17,7 @@ class Views::Admin::Users::Index < Views::Base
     render Components::Page.new(title: "Manage users", width: :table) do
       invite_card
       users_table
+      just_you if @users.size == 1
     end
   end
 
@@ -57,6 +58,15 @@ class Views::Admin::Users::Index < Views::Base
         @users.each { |user| user_row(user) }
       end
     end
+  end
+
+  # The list always includes the signed-in admin, so it's never truly empty:
+  # when they're the only one, the empty state invites someone.
+  def just_you
+    render Components::EmptyState.new(
+      icon: :user_plus, title: "It's just you so far",
+      description: "Invite someone with the form above. Once they accept, you can add them to budgets."
+    )
   end
 
   def user_row(user)

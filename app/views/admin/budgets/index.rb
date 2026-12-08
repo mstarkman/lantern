@@ -22,7 +22,10 @@ class Views::Admin::Budgets::Index < Views::Base
       new_budget_card
       # The grouped relation's size is a Hash, so check empty? instead.
       if @budgets.empty?
-        p(class: "text-muted-foreground") { "No budgets yet." }
+        render Components::EmptyState.new(
+          icon: :wallet, title: "No budgets yet",
+          description: "Use the form above to create the first one. Budgets you create are listed here with their member counts."
+        )
       else
         budgets_table
       end

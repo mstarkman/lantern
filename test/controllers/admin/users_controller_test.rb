@@ -12,6 +12,22 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "with other users, there's no empty state" do
+    sign_in_as users(:admin)
+    get admin_users_path
+
+    assert_select "[data-empty-state]", 0
+  end
+
+  test "when the admin is the only user, an empty state invites someone" do
+    User.where.not(id: users(:admin).id).destroy_all
+    sign_in_as users(:admin)
+    get admin_users_path
+
+    assert_select "tr[data-user-id='#{users(:admin).id}']"
+    assert_select "[data-empty-state] [role=heading]", "It's just you so far"
+  end
+
   test "admins see every user with their name, email, role and status" do
     sign_in_as users(:admin)
     get admin_users_path
