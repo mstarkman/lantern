@@ -28,7 +28,11 @@ class Components::Layouts::App < Components::Layouts::Base
   # data-turbo-permanent, so Turbo would keep the previous page's region and
   # drop the new page's flash after a redirect; turbo_permanent: false turns
   # that off so each page renders its own toasts.
+  #
+  # Below md, the toasts start under the h-12 top bar (max-md:top-12!) so they
+  # never cover the sidebar trigger; the region's own top-0 is more specific,
+  # hence the !important.
   def flash_toasts
-    ToastRegion(position: :top_center, flash: flash, data: { turbo_permanent: false })
+    ToastRegion(position: :top_center, flash: flash, class: "max-md:top-12!", data: { turbo_permanent: false })
   end
 end

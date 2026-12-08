@@ -16,10 +16,10 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 ## Flash messages
 
 - Public pages (`Layouts::Public`) show `flash` as inline `Alert`s with `data-flash="<key>"`.
-- Signed-in pages (`Layouts::App`) show `flash` as toasts: `ToastRegion(position: :top_center, flash: flash, data: { turbo_permanent: false })` at the end of `<body>`. Each message is an `li#flash-<key>` that appears at the top center and closes after 4 seconds. Test them with `assert_select "#flash-success", "..."`.
+- Signed-in pages (`Layouts::App`) show `flash` as toasts: `ToastRegion(position: :top_center, flash: flash, class: "max-md:top-12!", data: { turbo_permanent: false })` at the end of `<body>`. On narrow screens `max-md:top-12!` drops the toasts below the top bar so they never cover the sidebar trigger. Each message is an `li#flash-<key>` that appears at the top center and closes after 4 seconds. Test them with `assert_select "#flash-success", "..."`.
 - Pick the flash key by what the message means, because it sets the toast's color. `SignedInController` adds `success:`, `warning:` and `error:` (`add_flash_types`), so `redirect_to path, success: "Saved"` works. RubyUI maps each key to a variant (`RubyUI::Toast::FLASH_VARIANTS`):
   - `success:` → green, for something that worked ("Settings saved", "Removed Morgan Member").
-  - `warning:` (or `alert:`) → amber, when nothing changed and the user should know why ("… has already accepted their invitation").
+  - `warning:` → amber (`alert:` maps here too, but prefer `warning:` on signed-in pages), when nothing changed and the user should know why ("… has already accepted their invitation").
   - `error:` → red, when the action was refused ("You can't remove yourself").
   - `notice:` → neutral (info), for plain information ("Add your name to continue").
 - The colors live in `RubyUI::ToastItem#variant_classes` (`app/components/ruby_ui/toast/toast_item.rb`), a Lantern addition to the generated file: a tinted border and background mixed into the opaque `--popover` color, and a colored icon, from the theme's `--success`, `--warning` and `--destructive-foreground`. RubyUI's own `rich_colors:` option does nothing in this version, so don't rely on it.
