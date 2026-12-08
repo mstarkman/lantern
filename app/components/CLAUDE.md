@@ -22,7 +22,7 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
   - `warning:` → amber (`alert:` maps here too, but prefer `warning:` on signed-in pages), when nothing changed and the user should know why ("… has already accepted their invitation").
   - `error:` → red, when the action was refused ("You can't remove yourself").
   - `notice:` → neutral (info), for plain information ("Add your name to continue").
-- The colors live in `RubyUI::ToastItem#variant_classes` (`app/components/ruby_ui/toast/toast_item.rb`), a Lantern addition to the generated file: a tinted border and background mixed into the opaque `--popover` color, and a colored icon, from the theme's `--success`, `--warning` and `--destructive-foreground`. RubyUI's own `rich_colors:` option does nothing in this version, so don't rely on it.
+- The colors live in `RubyUI::ToastItem#variant_classes` (`app/components/ruby_ui/toast/toast_item.rb`), a Lantern addition to the generated file: a tinted border and background mixed into the opaque `--popover` color, and a colored icon, from the theme's `--success`, `--warning` and `--destructive-foreground`. Don't use RubyUI's own `rich_colors:` option: in this version `toaster_controller.js` declares `richColors` but never reads it.
 - Keep `turbo_permanent: false`. `ToastRegion` marks itself `data-turbo-permanent` by default, so after a Turbo redirect the browser keeps the old page's region and the new flash never appears. The system tests that `assert_text` a flash message fail without it.
 - To show a toast from JavaScript, call `window.RubyUI.toast.success("...")` (also `.error`, `.warning`, `.info`).
 
