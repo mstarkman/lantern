@@ -122,4 +122,11 @@ class BudgetRequestTest < ActiveSupport::TestCase
       budgets(:household).destroy!
     end
   end
+
+  test "can still be updated after its requester is removed" do
+    users(:member).destroy!
+    request = budget_requests(:groceries).reload
+    request.update!(completed: true)
+    assert request.reload.completed
+  end
 end
