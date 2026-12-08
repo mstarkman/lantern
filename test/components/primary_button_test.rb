@@ -7,13 +7,21 @@ class PrimaryButtonTest < ActionView::TestCase
     Nokogiri::HTML5.fragment(render(component)).children.first["class"].split
   end
 
-  test "a primary Button uses the indigo brand fill, hover and focus ring" do
+  test "a primary Button uses the indigo brand fill and hover" do
     button = classes(RubyUI::Button.new)
     assert_includes button, "bg-brand-solid"
     assert_includes button, "text-brand-solid-foreground"
     assert_includes button, "hover:bg-brand-solid-hover"
-    assert_includes button, "focus-visible:ring-brand-border-strong"
     assert_not_includes button, "bg-primary"
+  end
+
+  test "a primary Button's focus ring is a 2px brand ring with a gap, replacing the 1px neutral ring" do
+    button = classes(RubyUI::Button.new)
+    assert_includes button, "focus-visible:ring-2"
+    assert_includes button, "focus-visible:ring-brand"
+    assert_includes button, "focus-visible:ring-offset-2"
+    assert_includes button, "focus-visible:ring-offset-background"
+    assert_not_includes button, "focus-visible:ring-1"
     assert_not_includes button, "focus-visible:ring-ring"
   end
 
@@ -22,6 +30,7 @@ class PrimaryButtonTest < ActionView::TestCase
     assert_includes link, "bg-brand-solid"
     assert_includes link, "text-brand-solid-foreground"
     assert_includes link, "hover:bg-brand-solid-hover"
+    assert_includes link, "focus-visible:ring-brand"
   end
 
   test "other variants keep their own colors" do
@@ -32,6 +41,7 @@ class PrimaryButtonTest < ActionView::TestCase
 
   test "the brand-solid colors are defined for light mode and identically in both dark blocks" do
     css = Rails.root.join("app/assets/tailwind/application.css").read
+    # Declaration order in the file: :root, then .dark, then the .system dark block.
     values = css.scan(/--brand-solid(?:-hover|-foreground)?: [^;]+;/)
     assert_equal 9, values.size, "expected the three brand-solid tokens in :root, .dark and .system"
     assert_equal values[3, 3], values[6, 3], ".dark and .system must define the same brand-solid values"

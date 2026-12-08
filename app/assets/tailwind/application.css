@@ -58,10 +58,10 @@
   --success-foreground: hsl(0 0% 100%);
 
   /* Lantern's brand accent: Tailwind's indigo. Used sparingly (dashboard tiles
-     and primary buttons): brand for icons and text, brand-muted for soft
-     fills, brand-border and brand-border-strong (hover, focus rings) for
-     outlines, and brand-solid, brand-solid-hover and brand-solid-foreground
-     for the primary Button and Link variants. */
+     and primary buttons): brand for icons, text and primary focus rings,
+     brand-muted for soft fills, brand-border and brand-border-strong (hover)
+     for outlines, and brand-solid, brand-solid-hover and
+     brand-solid-foreground for the primary Button and Link variants. */
   --brand: oklch(51.1% 0.262 276.966); /* indigo-600 */
   --brand-muted: oklch(96.2% 0.018 272.314); /* indigo-50 */
   --brand-border: oklch(87% 0.065 274.039); /* indigo-200 */
