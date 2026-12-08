@@ -26,7 +26,8 @@ class Views::Admin::Budgets::Edit < Views::Base
   private
 
   def memberships
-    @memberships ||= @budget.memberships.includes(:user).sort_by { |membership| membership.user.full_name.downcase }
+    # Ordered like Manage users: by last name, then first name, nameless last.
+    @memberships ||= @budget.memberships.includes(:user).joins(:user).merge(User.for_admin_list).to_a
   end
 
   def name_card
@@ -68,7 +69,7 @@ class Views::Admin::Budgets::Edit < Views::Base
       TableHeader do
         TableRow do
           TableHead { "Name" }
-          TableHead { "Email" }
+          TableHead(class: "hidden md:table-cell") { "Email" }
           TableHead { "Role" }
           TableHead { span(class: "sr-only") { "Actions" } }
         end
@@ -82,8 +83,14 @@ class Views::Admin::Budgets::Edit < Views::Base
   def member_row(membership)
     user = membership.user
     TableRow(data: { membership_id: membership.id }) do
-      TableCell(class: "font-medium") { user.full_name }
-      TableCell { user.email_address }
+      TableCell do
+        span(class: "font-medium") { user.full_name }
+        # On narrow screens the Email column is hidden, so show it here.
+        unless user.name_missing?
+          span(class: "block text-xs text-muted-foreground md:hidden") { user.email_address }
+        end
+      end
+      TableCell(class: "hidden md:table-cell") { user.email_address }
       TableCell do
         if membership.admin?
           Badge(variant: :brand) { "Admin" }
@@ -98,7 +105,7 @@ class Views::Admin::Budgets::Edit < Views::Base
   # The last admin can't be demoted or removed (BudgetMembership), so those
   # buttons aren't shown for them.
   def member_actions(membership)
-    div(class: "flex justify-end gap-2") do
+    div(class: "flex flex-col items-end gap-2 sm:flex-row sm:justify-end") do
       if membership.normal?
         access_level_button(membership, "admin", "Make admin")
       elsif !membership.last_admin?

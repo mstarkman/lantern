@@ -152,9 +152,9 @@ class Admin::BudgetsControllerTest < ActionDispatch::IntegrationTest
 
     admin_row = "tr[data-membership-id='#{budget_memberships(:household_admin).id}']"
     member_row = "tr[data-membership-id='#{budget_memberships(:household_member).id}']"
-    assert_select "#{admin_row} td", "Mark Starkman"
+    assert_select "#{admin_row} td span", "Mark Starkman"
     assert_select "#{admin_row} td", /Admin/
-    assert_select "#{member_row} td", "Morgan Member"
+    assert_select "#{member_row} td span", "Morgan Member"
     assert_select "#{member_row} td", /Member/
     assert_select "#{member_row} button", "Make admin"
     assert_select "#{member_row} button", "Remove"
@@ -171,6 +171,15 @@ class Admin::BudgetsControllerTest < ActionDispatch::IntegrationTest
     admin_row = "tr[data-membership-id='#{budget_memberships(:household_admin).id}']"
     assert_select "#{admin_row} button", "Make member"
     assert_select "#{admin_row} button", "Remove"
+  end
+
+  test "members are ordered by last name, then first name, with nameless people last" do
+    budgets(:household).memberships.create!(user: users(:invitee))
+    sign_in_as users(:admin)
+    get edit_admin_budget_path(budgets(:household))
+
+    names = css_select("tr[data-membership-id] td:first-child span.font-medium").map { |cell| cell.text.strip }
+    assert_equal [ "Morgan Member", "Mark Starkman", "invitee@example.com" ], names
   end
 
   test "the add form lists only people who aren't members yet" do
