@@ -20,6 +20,10 @@ gem "tailwindcss-rails"
 gem "phlex-rails", "~> 2.4"
 # SVG icons as Phlex components; Lucide is the default pack (config/initializers/phlex_icons.rb) [https://github.com/AliOsm/phlex-icons]
 gem "phlex-icons", "~> 2.56"
+
+# Action Text editor. Its JS and CSS come with the first form that edits a request.
+gem "lexxy", "~> 1.0"
+
 # Merges conflicting Tailwind classes; RubyUI::Base uses it to combine default and caller classes
 gem "tailwind_merge", "~> 1.5"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
