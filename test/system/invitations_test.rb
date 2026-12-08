@@ -9,7 +9,7 @@ class InvitationsTest < ApplicationSystemTestCase
 
   teardown { ActiveJob::Base.queue_adapter = @queue_adapter }
 
-  test "an admin invites someone who sets a password and lands on home" do
+  test "an admin invites someone who sets a password and lands on the dashboard" do
     sign_in_through_form "me@markstarkman.com"
     click_on "Invite people"
     fill_in "Email address", with: "friend@example.com"
@@ -24,7 +24,7 @@ class InvitationsTest < ApplicationSystemTestCase
     fill_in "New password", with: "Friendpass!34"
     fill_in "Confirm password", with: "Friendpass!34"
     click_on "Save and sign in"
-    assert_current_path home_path
+    assert_current_path dashboard_path
     assert_text "friend@example.com"
   end
 end

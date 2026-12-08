@@ -10,16 +10,16 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{new_password_path}']", "Forgot password?"
   end
 
-  test "signing in lands on /home" do
+  test "signing in lands on /dashboard" do
     post session_path, params: { email_address: "me@markstarkman.com", password: "Foobarbaz!12" }
-    assert_redirected_to home_url
+    assert_redirected_to dashboard_url
   end
 
   test "signing in returns to the page that asked for it" do
-    get home_path(from: "test")
+    get dashboard_path(from: "test")
     assert_redirected_to new_session_path
     post session_path, params: { email_address: "me@markstarkman.com", password: "Foobarbaz!12" }
-    assert_redirected_to home_url(from: "test")
+    assert_redirected_to dashboard_url(from: "test")
   end
 
   test "a wrong password shows the generic alert" do
@@ -39,14 +39,14 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   test "signed-in users skip the sign-in page" do
     sign_in_as users(:member)
     get new_session_path
-    assert_redirected_to home_path
+    assert_redirected_to dashboard_path
   end
 
   test "signing out ends the session" do
     sign_in_as users(:member)
     delete session_path
     assert_redirected_to new_session_path
-    get home_path
+    get dashboard_path
     assert_redirected_to new_session_path
   end
 

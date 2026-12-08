@@ -46,7 +46,7 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
   test "nameless users are sent to settings" do
     users(:member).update_columns(first_name: nil)
     sign_in_as users(:member)
-    get home_path
+    get dashboard_path
     assert_redirected_to edit_settings_path
     follow_redirect!
     assert_select "[data-flash=notice]", "Add your name to continue"
