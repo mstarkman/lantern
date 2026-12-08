@@ -1,2 +1,5 @@
 household:
   name: Household
+
+vacation_fund:
+  name: Vacation fund

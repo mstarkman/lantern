@@ -28,7 +28,7 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 
 ## Page column
 
-- `Components::Page` (`app/components/page.rb`): the content column and `<h1>` of every signed-in page. `render Components::Page.new(title: "Dashboard") do ... end`, with an optional `width:`:
+- `Components::Page` (`app/components/page.rb`): the content column and `<h1>` of every signed-in page. `render Components::Page.new(title: "Dashboard") do ... end` (the block is optional, for a page that is only a heading), with an optional `width:`:
   - `:wide` (`max-w-6xl`, the default): left-aligned content such as Dashboard.
   - `:form` (`max-w-2xl`, centered): a single form card (Settings, Edit user).
   - `:table` (`max-w-4xl`, centered): pages with a table, with or without a form (Manage users).

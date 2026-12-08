@@ -25,4 +25,45 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-sidebar=sidebar]"
     assert_select "main h1", "Dashboard"
   end
+
+  test "shows a tile linking to each of the user's budgets, sorted by name" do
+    sign_in_as users(:admin)
+    get dashboard_url
+
+    assert_select "main a[data-budget-tile]", 2
+    assert_select "main a[data-budget-tile]" do |tiles|
+      assert_equal [ budget_path(budgets(:household)), budget_path(budgets(:vacation_fund)) ], tiles.map { it["href"] }
+      assert_equal [ "Household", "Vacation fund" ], tiles.map { it.at("h2").text }
+    end
+  end
+
+  test "shows only the budgets the user belongs to" do
+    sign_in_as users(:member)
+    get dashboard_url
+
+    assert_select "main a[data-budget-tile]", 1
+    assert_select "main a[href=?]", budget_path(budgets(:household))
+    assert_select "main a[href=?]", budget_path(budgets(:vacation_fund)), count: 0
+  end
+
+  test "marks the budgets the user is an admin of" do
+    sign_in_as users(:admin)
+    get dashboard_url
+    assert_select "main a[data-budget-tile=?]", budgets(:household).id.to_s, text: /Admin/
+
+    sign_in_as users(:member)
+    get dashboard_url
+    assert_select "main a[data-budget-tile=?]", budgets(:household).id.to_s do
+      assert_select "span", text: "Admin", count: 0
+    end
+  end
+
+  test "a user with no budgets sees an empty state" do
+    budget_memberships(:household_member).destroy!
+    sign_in_as users(:member)
+    get dashboard_url
+
+    assert_select "main a[data-budget-tile]", 0
+    assert_select "main", text: /No budgets yet/
+  end
 end
