@@ -12,7 +12,7 @@ class Components::Layouts::App < Components::Layouts::Base
 
   def app_header
     header(class: "mx-auto flex max-w-6xl items-center justify-between px-6 py-6") do
-      a(href: home_path, class: "text-xl font-semibold tracking-tight") { "Lantern" }
+      a(href: home_path) { render Components::Logo.new(wordmark: true) }
       nav(class: "flex items-center gap-2") do
         Link(href: admin_invitations_path) { "Invite people" } if Current.user.admin?
       end

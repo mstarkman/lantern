@@ -18,7 +18,7 @@ class Components::Layouts::Public < Components::Layouts::Base
   def site_header
     header(class: "mx-auto flex max-w-6xl items-center justify-between px-6 py-6") do
       a(href: root_path, class: "flex items-center gap-2") do
-        span(class: "text-xl font-semibold tracking-tight") { "Lantern" }
+        render Components::Logo.new(wordmark: true)
         Badge(variant: :amber, size: :sm) { "Early preview" }
       end
       nav(class: "flex items-center gap-2") do
