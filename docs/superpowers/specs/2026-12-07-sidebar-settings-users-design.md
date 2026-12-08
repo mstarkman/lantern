@@ -70,7 +70,7 @@ required), a Settings page where they manage their name and the colour theme
 
 | | Approach | Trade-off |
 |---|---|---|
-| **A (chosen)** | `theme` column on `users`; the server renders the class on `<html>` | Follows the person to every device; no flash. Needs a migration. |
+| **A (chosen)** | `theme` column on `users`; the server renders the theme class on `<body>` | Follows the person to every device; no flash. Needs a migration. |
 | B | `localStorage`, as RubyUI's `ThemeToggle` does | No DB change, but per device, flashes light before switching, and it's the only setting not stored on the account. |
 | C | Cookie | No flash, but still per browser and a second copy to keep in sync with the form. |
 
@@ -86,7 +86,7 @@ already does.
 
 ### Data
 
-Migrations on `users` (names in PR 2, theme in PR 4; see Delivery):
+Migrations on `users` (names in PR 1, theme in PR 4; see Delivery):
 
 - `first_name` string, `last_name` string: both nullable in the database,
   because invited users and existing users have none yet.
@@ -100,9 +100,14 @@ Migrations on `users` (names in PR 2, theme in PR 4; see Delivery):
   validation context keeps password resets and invitations working for users
   who have no name yet. Settings, invitation acceptance and the admin edit
   form all save with `save(context: :profile)`.
-- `name_missing?` returns true when either name is blank. `full_name` returns
-  `"#{first_name} #{last_name}"`, and `initials` returns the first letter of
-  each name.
+- `name_missing?` returns true when either name is blank.
+- `full_name` returns `"#{first_name} #{last_name}"`, or the email address if
+  either name is blank.
+- `initials` returns the first letter of each name, or the email's first
+  letter if either name is blank.
+
+  These fallbacks matter because a nameless user is sent to Settings, and that
+  page still renders the sidebar.
 - `accept_invitation` takes `first_name:` and `last_name:` too, and saves in
   the `:profile` context.
 
@@ -169,10 +174,10 @@ notice "Add your name to continue". `SettingsController` skips it.
 
 - Add `phlex-icons` to the `Gemfile` (`bundle add phlex-icons`).
 - `config/initializers/phlex_icons.rb` sets
-  `PhlexIcons.configuration.default_pack = :lucide`, so
-  `phlex_icon "house"` means Lucide's house icon.
-- `Components::Base` and `Views::Base` include `PhlexIcons`, so any component
-  can call `Lucide::House(class: "size-4")`.
+  `PhlexIcons.configuration.default_pack = :lucide`, so a pack-less name such
+  as `Icon("house")` means Lucide's house.
+- `Components::Base` includes `PhlexIcons`. `Views::Base` inherits it, so any
+  component or view can call `Lucide::House(class: "size-4")`.
 - Our own code uses Lucide icons only: `Lucide::LayoutDashboard` for
   Dashboard, `Lucide::Settings`, `Lucide::Users` for Manage users,
   `Lucide::LogOut`, and `Lucide::ChevronsUpDown` on the name button.
@@ -191,11 +196,16 @@ notice "Add your name to continue". `SettingsController` skips it.
   signing out until a hard refresh. The `.dark` variable block and the
   `dark` variant work the same on `<body>`.)*
 - `app/assets/tailwind/application.css`:
-  - `@custom-variant dark` (still `&:is(.dark *)`, now matching descendants of
-  `<body class="dark">`) also matches `.system` when
-    `@media (prefers-color-scheme: dark)`.
+  - `@custom-variant dark` becomes `&:is(.dark, .dark *)`, plus
+    `&:is(.system, .system *)` inside `@media (prefers-color-scheme: dark)`.
+    The class is on `<body>`, so the variant must match `<body>` itself as
+    well as its descendants.
   - The `.dark` variable block is repeated for `.system` inside that media
     query.
+  - Both blocks set `color-scheme: dark`, so native controls (radio buttons,
+    scrollbars) match.
+  - Signed-out pages, including the landing page, now follow the OS dark
+    setting. Until now they were always light.
 
   Light and Dark are fixed by the server. System is pure CSS and changes live
   with the OS, with no JavaScript and no flash.
@@ -208,6 +218,9 @@ notice "Add your name to continue". `SettingsController` skips it.
 
 - A `Card` with `FormField`s for first name and last name (both `required`,
   each with a `FormFieldError`), the theme radio group, and Save.
+- The controller edits `User.find(Current.user.id)`, not `Current.user`, so a
+  failed save doesn't leak unsaved values into the sidebar or the `<body>`
+  theme class rendered on the 422 page.
 - Permitted params: `first_name`, `last_name`, `theme` only.
 
 ### Invitation page
@@ -220,7 +233,7 @@ the password fields. Its heading changes to "Set up your account".
 - **index:** at the top, the invite card moved from today's invitations page
   (it posts to `admin_invitations_path`, and the redirect target changes to
   `admin_users_path`). Below it, a `Table` with a row per user:
-  - Name: "—" for invited users without one.
+  - Name: `full_name`, which is the email for anyone without a name.
   - Email.
   - Role: an "Admin" `Badge`.
   - Status: Active or Invited, plus the sent date.
@@ -245,6 +258,13 @@ the password fields. Its heading changes to "Set up your account".
   account.") and then a `DELETE`. Removing yourself is rejected in the
   controller, not just hidden. Sessions are deleted through the existing
   `dependent: :destroy`.
+  - In 1.6.0, `AlertDialogAction` renders a `<button>`. So the confirm is a
+    `RailsForm(method: :delete)` holding a destructive `Button`, placed in
+    `AlertDialogFooter` next to `AlertDialogCancel`. Don't put a form inside
+    `AlertDialogAction`.
+  - Two admins removing each other at the same moment could leave no admin.
+    That's recoverable from the console (`bin/rails runner`), so it isn't
+    guarded.
 - Non-admins get a 404 (`Admin::BaseController`).
 
 ### Seeds (`db/seeds.rb`, development only, idempotent)
@@ -264,17 +284,24 @@ passes (no users outside development).
 
 ## Delivery: a stack of PRs
 
-1. **This design doc** (targets `main`).
-2. **Names:** the name-columns migration, model, invitation page
-   fields, the name gate, the Settings page with names only, fixtures, and
-   seeds.
-3. **Sidebar:** the `phlex-icons` gem (Lucide default), the RubyUI
-   `Sidebar`/`DropdownMenu`/`Avatar` install, the
-   new App layout, and the `/home` → `/dashboard` rename.
-4. **Theme:** the `theme` column migration, the theme field on Settings, the `<html>` class and the CSS
-   variant, plus seed themes.
+The numbering matches the plan.
+
+0. **This design doc and the plan** (targets `main`).
+1. **Names:** the name-columns migration, model, invitation page fields, the
+   name gate, the Settings page with names only, fixtures, and seeds.
+2. **Dashboard:** the `/home` → `/dashboard` rename. Old `/home` bookmarks
+   will 404.
+3. **Sidebar:**
+   - the `phlex-icons` gem (Lucide default);
+   - the RubyUI `Sidebar`, `Sheet`, `DropdownMenu` and `Avatar` install
+     (`Sheet` because the 1.6.0 mobile sidebar renders one, and its generator
+     doesn't pull it in);
+   - the new App layout.
+4. **Theme:** the `theme` column migration, the theme field on Settings
+   (RubyUI `RadioButton`), the `<body>` class and the CSS variant, plus seed
+   themes.
 5. **Manage users:** `Admin::UsersController`, the invite form moved there,
-   edit, remove, and seed sample users.
+   edit, remove (RubyUI `AlertDialog`), and seed sample users.
 
 ## Left to the builder
 

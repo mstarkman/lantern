@@ -10,7 +10,7 @@
 - The theme is a class on `<body>` (`light`/`dark`/`system`). A Tailwind custom variant handles `system` with `prefers-color-scheme`, so no JavaScript is involved.
 - `Admin::UsersController` replaces the invitations index page.
 
-**Tech Stack:** Rails 8.1.4, Ruby 4.0.10, PostgreSQL 18, phlex-rails 2.4, RubyUI components from the installed `ruby_ui` 1.6.0 gem, `phlex-icons` (new, Lucide default), `@floating-ui/dom` (new, pinned by the RubyUI generator), Tailwind v4, Minitest + fixtures, Selenium system tests.
+**Tech Stack:** Rails 8.1.4.1, Ruby 4.0.10, PostgreSQL 18, phlex-rails 2.4, RubyUI components from the installed `ruby_ui` 1.6.0 gem, `phlex-icons` (new, Lucide default), `@floating-ui/dom` (new, pinned by the RubyUI generator), Tailwind v4, Minitest + fixtures, Selenium system tests.
 
 **Spec:** `docs/superpowers/specs/2026-12-07-sidebar-settings-users-design.md`. Read it before starting any task.
 
@@ -18,9 +18,10 @@
 
 0. **Design and plan** (branch `sidebar-nav-design`, base `main`): the spec and this plan, alone.
 1. **Names** (branch `nav-1-names`, base `sidebar-nav-design`): Tasks 1–4.
-2. **Sidebar** (branch `nav-2-sidebar`, base `nav-1-names`): Tasks 5–7.
-3. **Theme** (branch `nav-3-theme`, base `nav-2-sidebar`): Task 8.
-4. **Manage users** (branch `nav-4-users`, base `nav-3-theme`): Tasks 9–11.
+2. **Dashboard** (branch `nav-2-dashboard`, base `nav-1-names`): Task 5.
+3. **Sidebar** (branch `nav-3-sidebar`, base `nav-2-dashboard`): Tasks 6–7.
+4. **Theme** (branch `nav-4-theme`, base `nav-3-sidebar`): Task 8.
+5. **Manage users** (branch `nav-5-users`, base `nav-4-theme`): Tasks 9–11.
 
 Before each PR is pushed or opened, run the review panel (`review-panel` skill) on its title, description and diff, per the root `CLAUDE.md`. Link the stack with `gh stack link` (see `~/.claude/CLAUDE.md`).
 
@@ -29,7 +30,7 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
 - Read the root `CLAUDE.md`, `app/components/CLAUDE.md`, `app/controllers/CLAUDE.md` and `test/CLAUDE.md` before any task. They are binding.
 - Work in the main checkout on the branch above. Never commit to `main`, force-push, or rebase a pushed branch. Never merge a PR.
 - New dependencies: `phlex-icons` (gem) and `@floating-ui/dom` (importmap pin via the RubyUI generator). Nothing else.
-- RubyUI components come from `bin/rails g ruby_ui:component <Name>`, which installs the `ruby_ui` 1.6.0 versions. Read the generated source in `app/components/ruby_ui/`, not the website or MCP docs: they describe a newer API. `DropdownMenu` takes `options: { placement: "top-start" }`. `DropdownMenuTrigger` defaults to `inline-block`, so pass `class: "w-full"`. `DropdownMenuItem` renders an `<a>` unless you pass `as: :div`.
+- RubyUI components come from `bin/rails g ruby_ui:component <Name>`, which installs the `ruby_ui` 1.6.0 versions. Read the generated source in `app/components/ruby_ui/`, not the website or MCP docs: they describe a newer API. `DropdownMenu` takes `options: { placement: "top-start" }`. `DropdownMenuTrigger` defaults to `inline-block`, so pass `class: "w-full"`. `DropdownMenuItem` renders an `<a>` unless you pass `as: :div`. `AlertDialogAction` and `AlertDialogCancel` render `<button>`s, so never put a form inside them. The 1.6.0 Sidebar emits `data-sidebar=…` attributes, not `data-slot`. `CollapsibleSidebar` renders its content twice: once inside the mobile `Sheet`'s `<template>` and once for desktop. Scope assertions to the desktop copy with `[data-sidebar=sidebar]:not([data-mobile])`, or expect two matches.
 - Our own icons come from `phlex-icons`' Lucide pack only (`Lucide::House(class: "size-4")`).
 - Routes: `resource`/`resources` with `only:`. No custom actions.
 - `admin` is never a permitted param.
@@ -43,7 +44,7 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
 2. **A nameless admin opening an admin page** is sent to Settings, not given a 404 or let through. Task 3 tests this.
 3. **An admin changing a user's email to one another user already has** sees the form again with "has already been taken", and nothing is saved or sent. Task 10 tests this.
 4. **A crafted `DELETE /admin/users/<own id>`** is refused even though the button is hidden, and the user still exists. Task 11 tests this.
-5. **A very long name** (60+ characters) doesn't push the sidebar wider: the name and email truncate. Task 7 covers this (`truncate` on both spans, checked in the system test by asserting the sidebar width).
+5. **A very long name** (60+ characters) is cut off with an ellipsis inside the sidebar instead of spilling out. Task 7's system test checks that the name span overflows (`scrollWidth > clientWidth`) and that the name button's right edge stays inside the sidebar.
 
 ---
 
@@ -59,8 +60,8 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
 - Produces:
   - `users.first_name` and `users.last_name` (string, nullable).
   - `User#name_missing? -> Boolean`
-  - `User#full_name -> String` (`"First Last"`)
-  - `User#initials -> String` (`"FL"`, upcased)
+  - `User#full_name -> String` (`"First Last"`, or `email_address` if `name_missing?`)
+  - `User#initials -> String` (`"FL"` upcased, or the email's first letter upcased if `name_missing?`)
   - the validation context `:profile`
   - `User#accept_invitation(first_name:, last_name:, password:, password_confirmation:) -> Boolean`
   - fixtures: `admin` is Mark Starkman, `member` is Morgan Member, and `invitee` has no name.
@@ -69,6 +70,7 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
   - `"names are squished"`: `User.new(first_name: "  Ada  ", last_name: " Love  lace ")` gives `"Ada"` and `"Love lace"`.
   - `"profile context requires both names"`: `users(:member)` with `first_name = "   "` is `assert_not valid?(:profile)`, has the error `"can't be blank"` on `:first_name`, and is still `valid?` (default context).
   - `"full_name and initials"`: `users(:admin).full_name == "Mark Starkman"` and `initials == "MS"`.
+  - `"full_name and initials fall back to the email"`: `users(:invitee).full_name == "invitee@example.com"` and `initials == "I"`.
   - `"name_missing? when either name is blank"`: true for `users(:invitee)`, false for `users(:member)`.
   - `"accept_invitation needs names"`: `users(:invitee).accept_invitation(first_name: "", last_name: "X", password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12")` returns false and the invitee is still `invited?` after `reload`. With `first_name: "Ivy"` it returns true, and `reload.full_name == "Ivy X"`.
   - Update the existing `accept_invitation` tests to pass `first_name:` and `last_name:`.
@@ -155,8 +157,9 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
 - [ ] **Step 3: Implement**
   - Route.
   - `SettingsController < SignedInController`, with `skip_before_action :require_name`:
-    - `edit` renders `Views::Settings::Edit.new(user: Current.user)`.
-    - `update` does `assign_attributes(settings_params)` then `save(context: :profile)`. On success, it redirects to `edit_settings_path` with notice "Settings saved". On failure, it re-renders with 422.
+    - `before_action` sets `@user = User.find(Current.user.id)`: a separate copy, so a failed save doesn't leak unsaved values into the layout, which reads `Current.user`.
+    - `edit` renders `Views::Settings::Edit.new(user: @user)`.
+    - `update` does `@user.assign_attributes(settings_params)` then `@user.save(context: :profile)`. On success, it redirects to `edit_settings_path` with notice "Settings saved". On failure, it re-renders with 422.
   - `settings_params`: `params.permit(:first_name, :last_name)`.
   - `SignedInController`: `before_action :require_name`, which does `redirect_to edit_settings_path, notice: "Add your name to continue" if Current.user.name_missing?`.
   - View: a `Card` titled "Settings" containing `RailsForm(action: settings_path, method: :patch)` with `name_fields(@user)` and a `Button` "Save".
@@ -182,9 +185,32 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
 
 ---
 
-## PR 2: Sidebar (branch `nav-2-sidebar`)
+## PR 2: Dashboard (branch `nav-2-dashboard`)
 
-### Task 5: `phlex-icons` with Lucide as the default
+### Task 5: `/home` becomes `/dashboard`
+
+**Files:**
+- Rename: `app/controllers/homes_controller.rb` → `dashboards_controller.rb` (`DashboardsController`), `app/views/homes/show.rb` → `app/views/dashboards/show.rb` (`Views::Dashboards::Show`), `test/controllers/homes_controller_test.rb` → `dashboards_controller_test.rb`
+- Modify: `config/routes.rb`, `app/controllers/concerns/authentication.rb:39`, `app/controllers/sessions_controller.rb`, `app/controllers/invitations_controller.rb`, `app/components/layouts/public.rb`, `app/components/layouts/app.rb`, every test that uses `home_path`/`home_url` (find them with `rg -n "home_(path|url)" app test`), root `CLAUDE.md`, `app/controllers/CLAUDE.md`, `README.md` (it says `/home` is a placeholder)
+
+**Interfaces:**
+- Produces: `resource :dashboard, only: :show` (`dashboard_path`). `/home` no longer routes.
+
+- [ ] **Step 1: Update the tests first.**
+  - Routing: `/dashboard` maps to `dashboards#show`.
+  - `"/home no longer routes"`: `get "/home"` gives `assert_response :not_found`.
+  - Title `"Dashboard · Lantern"` and `h1` `"Dashboard"`.
+  - Every `home_path` becomes `dashboard_path`.
+- [ ] **Step 2: Run** `bin/rails test`. Expected: FAIL.
+- [ ] **Step 3: Rename and update the code.** `rg -n "home_(path|url)|HomesController|Homes::" app config test` must return nothing afterwards.
+- [ ] **Step 4: Run** `bin/rails test` and `bin/rails test:system`. Expected: PASS.
+- [ ] **Step 5: Commit** with the message "Rename home to dashboard". Run all checks and the review panel, push, and open the PR with `--base nav-1-names`.
+
+---
+
+## PR 3: Sidebar (branch `nav-3-sidebar`)
+
+### Task 6: `phlex-icons` with Lucide as the default
 
 **Files:**
 - Create: `config/initializers/phlex_icons.rb`, `test/initializers/phlex_icons_test.rb`
@@ -207,29 +233,10 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
 - [ ] **Step 4: Run** the test, then `bin/bundler-audit`. Expected: PASS, no vulnerabilities.
 - [ ] **Step 5: Commit** with the message "Add phlex-icons with Lucide as the default pack".
 
-### Task 6: `/home` becomes `/dashboard`
-
-**Files:**
-- Rename: `app/controllers/homes_controller.rb` → `dashboards_controller.rb` (`DashboardsController`), `app/views/homes/show.rb` → `app/views/dashboards/show.rb` (`Views::Dashboards::Show`), `test/controllers/homes_controller_test.rb` → `dashboards_controller_test.rb`
-- Modify: `config/routes.rb`, `app/controllers/concerns/authentication.rb:39`, `app/controllers/sessions_controller.rb`, `app/controllers/invitations_controller.rb`, `app/components/layouts/public.rb`, `app/components/layouts/app.rb`, every test that uses `home_path`/`home_url` (find them with `rg -n "home_(path|url)" app test`), root `CLAUDE.md`, `app/controllers/CLAUDE.md`
-
-**Interfaces:**
-- Produces: `resource :dashboard, only: :show` (`dashboard_path`). `/home` no longer routes.
-
-- [ ] **Step 1: Update the tests first.**
-  - Routing: `/dashboard` maps to `dashboards#show`.
-  - `"/home no longer routes"`: `get "/home"` gives `assert_response :not_found`.
-  - Title `"Dashboard · Lantern"` and `h1` `"Dashboard"`.
-  - Every `home_path` becomes `dashboard_path`.
-- [ ] **Step 2: Run** `bin/rails test`. Expected: FAIL.
-- [ ] **Step 3: Rename and update the code.** `rg -n "home_(path|url)|HomesController|Homes::" app config test` must return nothing afterwards.
-- [ ] **Step 4: Run** `bin/rails test` and `bin/rails test:system`. Expected: PASS.
-- [ ] **Step 5: Commit** with the message "Rename home to dashboard".
-
 ### Task 7: The sidebar layout
 
 **Files:**
-- Generate: `bin/rails g ruby_ui:component Sidebar DropdownMenu Avatar`. Commit everything it writes, including the `@floating-ui/dom` pin in `config/importmap.rb`, `vendor/javascript/`, and `app/javascript/controllers/ruby_ui/`. Then run `bin/rubocop -a`.
+- Generate: `bin/rails g ruby_ui:component Sidebar Sheet DropdownMenu Avatar`. `Sheet` is listed because the 1.6.0 `MobileSidebar` renders it and the generator's `dependencies.yml` has no `sidebar:` entry. Commit everything it writes, including the `@floating-ui/dom` pin in `config/importmap.rb`, `vendor/javascript/`, and `app/javascript/controllers/ruby_ui/`. Then run `bin/rubocop -a`.
 - Create: `app/components/app_sidebar.rb` (`Components::AppSidebar`), `test/components/app_sidebar_test.rb`, `test/system/sidebar_test.rb`
 - Modify: `app/components/layouts/app.rb`, `app/components/CLAUDE.md` (the App layout description), `test/controllers/dashboards_controller_test.rb`, `test/system/invitations_test.rb`
 
@@ -252,11 +259,15 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
   - The menu holds `a[href='#{edit_settings_path}']` "Settings" and `form[action='#{session_path}'] input[name=_method][value=delete]`.
   - The member has no "Manage users" link. The admin has `a[href='#{admin_invitations_path}']` "Manage users".
   - The old header is gone: `assert_select "body > header", 0`.
+  - `"a nameless user's settings page renders the sidebar"`: `users(:member).update_columns(first_name: nil)`, sign in, `get edit_settings_path` gives 200, and the footer shows "member@markstarkman.com" and "M".
+  - `"a failed settings save keeps the saved name in the sidebar"`: `patch settings_path, params: { first_name: "", last_name: "Member" }` gives 422, and the footer still shows "Morgan Member".
   - System test `test/system/sidebar_test.rb`:
     - `"the name menu opens upward with settings and sign out"`: sign in as the member, `click_on "Morgan Member"`, then `assert_link "Settings"`. The menu's top is above the trigger's top (`evaluate_script` with `getBoundingClientRect().top`). `click_on "Sign out"` lands on `new_session_path`.
     - `"admins see manage users"`.
-    - `"long names truncate"`: `users(:member).update_columns(first_name: "A" * 60)`, sign in, and `evaluate_script("document.querySelector('[data-slot=sidebar-container]').offsetWidth")` is ≤ 256 (16rem).
-  - Update `test/system/invitations_test.rb` so it lands on the dashboard with `assert_text "Fran Friend"`. Its "Invite people" step becomes: `click_on` the admin's name, then `click_on "Manage users"`.
+    - `"long names truncate"`: `users(:member).update_columns(first_name: "A" * 60)`, sign in. Then, with `D = "[data-sidebar=sidebar]:not([data-mobile])"`:
+      - `evaluate_script` on `#{D} [data-sidebar=footer] span.truncate` (the first one, which holds the name) shows `scrollWidth > clientWidth`;
+      - the name button's `getBoundingClientRect().right` is ≤ the `#{D}` element's `getBoundingClientRect().right`.
+  - Update `test/system/invitations_test.rb` so it lands on the dashboard with `assert_text "Fran Friend"`. Its "Invite people" step becomes: `click_on` the admin's name, then `click_on "Manage users"`. Its "Sign out" step becomes: `click_on` the admin's name, then `click_on "Sign out"`.
 - [ ] **Step 2: Run** the tests. Expected: FAIL.
 - [ ] **Step 3: Implement `Components::AppSidebar`**
   - `Sidebar(collapsible: :offcanvas)`:
@@ -274,15 +285,16 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
         - `DropdownMenuItem(as: :div)` wrapping `RailsForm(action: session_path, method: :delete)` with a full-width `Button(variant: :ghost, type: :submit)`, `Lucide::LogOut` and "Sign out"
   - `Layouts::App` uses it, wrapping `SidebarInset` around the top bar, the flash messages and the page. Remove `app_header`.
 - [ ] **Step 4: Run** `bin/rails test` and `bin/rails test:system`. Expected: PASS. Then run `bin/importmap audit`.
-- [ ] **Step 5: Commit** ("Full-height sidebar with the name menu"). Update docs: root `CLAUDE.md` Project state (the sidebar), `app/components/CLAUDE.md` (App layout and `AppSidebar`). Run all checks and the review panel, push, and open the PR with `--base nav-1-names`.
+- [ ] **Step 5: Commit** ("Full-height sidebar with the name menu"). Update docs: root `CLAUDE.md` Project state (the sidebar), `app/components/CLAUDE.md` (App layout and `AppSidebar`). Run all checks and the review panel, push, and open the PR with `--base nav-2-dashboard`.
 
 ---
 
-## PR 3: Theme (branch `nav-3-theme`)
+## PR 4: Theme (branch `nav-4-theme`)
 
 ### Task 8: Light / Dark / System theme
 
 **Files:**
+- Generate: `bin/rails g ruby_ui:component RadioButton` (not installed yet). Then run `bin/rubocop -a`.
 - Create: `db/migrate/<timestamp>_add_theme_to_users.rb`, `test/system/theme_test.rb`
 - Modify: `app/models/user.rb`, `app/controllers/settings_controller.rb`, `app/views/settings/edit.rb`, `app/components/layouts/base.rb`, `app/assets/tailwind/application.css`, `db/seeds.rb`, `test/models/user_test.rb`, `test/controllers/settings_controller_test.rb`, `test/components/layouts_test.rb`, `test/fixtures/users.yml` (member: `theme: dark`), root `CLAUDE.md`, `app/components/CLAUDE.md` (Styling)
 
@@ -312,20 +324,22 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
   - CSS:
     - Replace the `@custom-variant dark` line with a block: `&:is(.dark, .dark *) { @slot; }` plus `@media (prefers-color-scheme: dark) { &:is(.system, .system *) { @slot; } }`. It matches `<body>` itself as well as its descendants, because the class is on `<body>`.
     - Copy the `.dark { … }` variable block into `@media (prefers-color-scheme: dark) { .system { … } }`, with a comment on both blocks saying to keep them in sync.
+    - Add `color-scheme: dark` to both blocks.
+    - Signed-out pages now follow the OS dark setting. Add a system test that emulates dark mode (`page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [{ name: "prefers-color-scheme", value: "dark" }])`), visits `root_path`, and checks that the body background differs from the light one.
   - Seeds: admin `system`, member `dark`.
 - [ ] **Step 4: Run** `bin/rails db:migrate db:seed`, `bin/rails test` and `bin/rails test:system`. Expected: PASS.
-- [ ] **Step 5: Commit** ("Light, dark or system theme saved per user"). Docs: root `CLAUDE.md` (the theme column), `app/components/CLAUDE.md` Styling (the body class, the `system` variant, don't use `ThemeToggle`). Run all checks and the review panel, push, and open the PR with `--base nav-2-sidebar`.
+- [ ] **Step 5: Commit** ("Light, dark or system theme saved per user"). Docs: root `CLAUDE.md` (the theme column), `app/components/CLAUDE.md` Styling (the body class, the `system` variant, don't use `ThemeToggle`). Run all checks and the review panel, push, and open the PR with `--base nav-3-sidebar`.
 
 ---
 
-## PR 4: Manage users (branch `nav-4-users`)
+## PR 5: Manage users (branch `nav-5-users`)
 
 ### Task 9: Manage users list, with the invite form moved in
 
 **Files:**
 - Create: `app/controllers/admin/users_controller.rb`, `app/views/admin/users/index.rb`, `test/controllers/admin/users_controller_test.rb`
 - Delete: `app/views/admin/invitations/index.rb`
-- Modify: `config/routes.rb`, `app/controllers/admin/invitations_controller.rb` (only `create`; it redirects to, and re-renders, `Views::Admin::Users::Index`), `app/controllers/admin/invitations/resends_controller.rb` (redirects to `admin_users_path`), `app/components/app_sidebar.rb` (the link goes to `admin_users_path`), `test/controllers/admin/invitations_controller_test.rb`, `test/controllers/admin/invitations/resends_controller_test.rb`, `test/components/app_sidebar_test.rb`, `test/system/invitations_test.rb`
+- Modify: `config/routes.rb`, `app/controllers/admin/invitations_controller.rb` (only `create`; it redirects to, and re-renders, `Views::Admin::Users::Index`), `app/controllers/admin/invitations/resends_controller.rb` (redirects to `admin_users_path`), `app/components/app_sidebar.rb` (the link goes to `admin_users_path`), `test/controllers/admin/invitations_controller_test.rb`, `test/controllers/admin/invitations/resends_controller_test.rb`, `test/components/app_sidebar_test.rb`, `test/system/invitations_test.rb`, `test/controllers/settings_controller_test.rb` (the nameless-admin gate test switches from `admin_invitations_path` to `admin_users_path`)
 
 **Interfaces:**
 - Produces:
@@ -400,11 +414,10 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
     - trigger: `Button(variant: :destructive, size: :sm)` "Remove"
     - title "Remove <full name or email>?"
     - description "This deletes their account."
-    - `AlertDialogCancel` "Cancel"
-    - an `AlertDialogAction` wrapping `RailsForm(action: admin_user_path(user), method: :delete)` with a destructive `Button` "Remove"
+    - `AlertDialogFooter` holds `AlertDialogCancel` "Cancel", and next to it `RailsForm(action: admin_user_path(user), method: :delete) { Button(variant: :destructive, type: :submit) { "Remove" } }`. Don't use `AlertDialogAction`: it's a `<button>`, and a form can't go inside one.
 - [ ] **Step 3b: Seeds.** Use the spec's table:
   - Add `light@example.com` (Lee Light, theme light) and `sam@example.com` (Sam Rivera, system).
   - Add `invitee@example.com`, with no name and a placeholder password, via `find_or_create_by!`. Then `update_columns(invitation_sent_at: Time.current) if user.invitation_sent_at.nil?`, so no email is sent.
-  - Run `bin/rails db:seed` twice, and expect the same 5 users both times (`bin/rails runner 'puts User.count'` gives 5).
+  - Run `bin/rails db:seed` twice. After each run, `bin/rails runner 'puts User.where(email_address: %w[me@markstarkman.com member@markstarkman.com light@example.com sam@example.com invitee@example.com]).count; puts User.count'` gives 5 on the first line, and the same total on the second line both times.
 - [ ] **Step 4: Run all checks.** Expected: all pass.
-- [ ] **Step 5: Commit** ("Admins can remove users; seed sample users"). Docs: root `CLAUDE.md` Project state (`/admin/users` replaces `/admin/invitations`). Run the review panel, push, and open the PR with `--base nav-3-theme`. Then run `gh stack link` for the whole stack.
+- [ ] **Step 5: Commit** ("Admins can remove users; seed sample users"). Docs: root `CLAUDE.md` Project state (`/admin/users` replaces `/admin/invitations`). Run the review panel, push, and open the PR with `--base nav-4-theme`. Then run `gh stack link` for the whole stack.
