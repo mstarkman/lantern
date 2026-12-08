@@ -19,6 +19,18 @@ class BudgetTest < ActiveSupport::TestCase
     assert_includes budget.errors[:base], "A budget needs at least one member."
   end
 
+  # valid? misses this (budget_id is nil until the budget is inserted), but the
+  # second membership is validated again during the save and fails then.
+  test "saving a new budget with the same user twice fails and saves nothing" do
+    budget = Budget.new(name: "Vacation")
+    2.times { budget.memberships.build(user: users(:member)) }
+
+    assert_no_difference [ "Budget.count", "BudgetMembership.count" ] do
+      error = assert_raises(ActiveRecord::RecordInvalid) { budget.save! }
+      assert_includes error.message, "Memberships is invalid"
+    end
+  end
+
   test "requires a name" do
     budget = Budget.new(name: "   ")
     budget.memberships.build(user: users(:member))
