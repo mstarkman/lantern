@@ -62,6 +62,13 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_settings_path
   end
 
+  test "nameless non-admins get a 404 on admin pages, not a redirect" do
+    users(:member).update_columns(first_name: nil)
+    sign_in_as users(:member)
+    get admin_invitations_path
+    assert_response :not_found
+  end
+
   test "sign out still works without a name" do
     users(:member).update_columns(first_name: nil)
     sign_in_as users(:member)
