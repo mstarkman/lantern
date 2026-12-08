@@ -1,7 +1,8 @@
 require "test_helper"
 
-# Primary buttons and links use the indigo brand fill (--brand-solid), not the
-# near-black --primary, which stays for checkboxes, badges and the logo tile.
+# Primary buttons and links use the indigo brand fill (--brand-solid), not
+# --primary (near-black in light mode, near-white in dark), which stays for
+# checkboxes, badges and the logo tile.
 class PrimaryButtonTest < ActionView::TestCase
   def classes(component)
     Nokogiri::HTML5.fragment(render(component)).children.first["class"].split
