@@ -128,6 +128,13 @@ class UserTest < ActiveSupport::TestCase
     assert_equal "I", users(:invitee).initials
   end
 
+  test "a user without a name can still change their password" do
+    user = users(:member)
+    user.update_columns(first_name: nil, last_name: nil)
+    assert user.change_password(password: "Newpassword!34", password_confirmation: "Newpassword!34")
+    assert user.reload.authenticate("Newpassword!34")
+  end
+
   test "name_missing? when either name is blank" do
     assert users(:invitee).name_missing?
     assert_not users(:member).name_missing?

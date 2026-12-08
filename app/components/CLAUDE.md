@@ -16,6 +16,7 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 ## Forms and password fields
 
 - `Components::RailsForm` (`app/components/rails_form.rb`): use it for every form, never a bare `form` or `RubyUI::Form`. `RailsForm(action: path, method: :patch) { ... }` adds the CSRF token and the hidden `_method` input for PATCH, PUT and DELETE.
+- `Components::NameFields` (`app/components/name_fields.rb`): a module. Include it in a view and call `name_fields(user)` inside a form to render the required First name and Last name fields with server-side errors. Use it wherever a person enters a name; don't hand-write name inputs.
 - `Components::PasswordFields` (`app/components/password_fields.rb`): a module. Include it in a view and call `password_fields(user)` inside a form to render the new-password and confirmation fields with the password rules hint and server-side errors.
 
 - Every `FormField` that wraps an `Input` must also render a `FormFieldError` (even an empty one), because the form-field Stimulus controller writes client-side validation messages into it and throws without it.

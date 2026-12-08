@@ -9,8 +9,8 @@ class User < ApplicationRecord
     format: { with: URI::MailTo::EMAIL_REGEXP }
   validate :password_meets_rules, unless: -> { password.nil? }
   # Names are required only where a person enters them (Settings, accepting an
-  # invitation, the admin edit form), so password resets keep working for
-  # users who don't have a name yet.
+  # invitation), so password resets keep working for users who don't have a
+  # name yet.
   validates :first_name, :last_name, presence: true, on: :profile
 
   scope :invited, -> { where.not(invitation_sent_at: nil).where(invitation_accepted_at: nil) }
