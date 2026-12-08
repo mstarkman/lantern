@@ -6,46 +6,56 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     @token = @invitee.generate_token_for(:invitation)
   end
 
-  test "the link shows the set-password page" do
+  test "the link shows the set-up-your-account page" do
     get edit_invitation_path(@token)
     assert_response :success
-    assert_select "head title", "Set your password · Lantern"
+    assert_select "head title", "Set up your account · Lantern"
+    assert_select "input[name=first_name][required]"
+    assert_select "input[name=last_name][required]"
     assert_select "main", /Signing in as invitee@example.com/
   end
 
   test "setting a valid password signs in and lands on home" do
-    patch invitation_path(@token), params: { password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
+    patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
     assert_redirected_to home_path
     assert_not @invitee.reload.invited?
     follow_redirect!
     assert_response :success
   end
 
+  test "a missing name re-renders and keeps the invite" do
+    patch invitation_path(@token), params: { first_name: "", last_name: "Invitee",
+                                             password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
+    assert_response :unprocessable_content
+    assert @invitee.reload.invited?
+    assert_select "[data-ruby-ui--form-field-target=error]", /can't be blank/
+  end
+
   test "an invalid password re-renders with errors and keeps the invite" do
-    patch invitation_path(@token), params: { password: "short", password_confirmation: "short" }
+    patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "short", password_confirmation: "short" }
     assert_response :unprocessable_content
     assert @invitee.reload.invited?
   end
 
   test "a blank password re-renders and keeps the invite" do
-    patch invitation_path(@token), params: { password: "", password_confirmation: "" }
+    patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "", password_confirmation: "" }
     assert_response :unprocessable_content
     assert @invitee.reload.invited?
   end
 
   test "a failed accept leaves the link usable" do
-    patch invitation_path(@token), params: { password: "abcdefghijkl", password_confirmation: "abcdefghijkl" }
+    patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "abcdefghijkl", password_confirmation: "abcdefghijkl" }
     assert_response :unprocessable_content
-    patch invitation_path(@token), params: { password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
+    patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
     assert_redirected_to home_path
     assert_not @invitee.reload.invited?
   end
 
   test "replaying the accept after success is rejected" do
-    patch invitation_path(@token), params: { password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
+    patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
     assert_redirected_to home_path
     sign_out
-    patch invitation_path(@token), params: { password: "Another!pass34", password_confirmation: "Another!pass34" }
+    patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "Another!pass34", password_confirmation: "Another!pass34" }
     assert_redirected_to new_session_path
     follow_redirect!
     assert_select "[data-flash=alert]", /expired or was already used/
@@ -66,7 +76,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a link stops working once it has been used" do
-    patch invitation_path(@token), params: { password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
+    patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
     delete session_path
     get edit_invitation_path(@token)
     assert_redirected_to new_session_path

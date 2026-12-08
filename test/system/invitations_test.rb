@@ -19,9 +19,11 @@ class InvitationsTest < ApplicationSystemTestCase
 
     link = ActionMailer::Base.deliveries.last.text_part.body.to_s[%r{http\S+/invitations/\S+/edit}]
     visit URI(link).request_uri
+    fill_in "First name", with: "Fran"
+    fill_in "Last name", with: "Friend"
     fill_in "New password", with: "Friendpass!34"
     fill_in "Confirm password", with: "Friendpass!34"
-    click_on "Set password and sign in"
+    click_on "Save and sign in"
     assert_current_path home_path
     assert_text "friend@example.com"
   end

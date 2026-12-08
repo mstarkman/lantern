@@ -4,10 +4,11 @@
 return unless Rails.env.development?
 
 # The development sign-in users. Every one gets the same password. `admin: true`
-# makes a user an admin; re-seeding never demotes anyone.
+# makes a user an admin; re-seeding never demotes anyone. Re-seeding sets each
+# user's name, so users created before names existed get one.
 users = [
-  { email_address: "me@markstarkman.com", admin: true },
-  { email_address: "member@markstarkman.com" }
+  { email_address: "me@markstarkman.com", first_name: "Mark", last_name: "Starkman", admin: true },
+  { email_address: "member@markstarkman.com", first_name: "Morgan", last_name: "Member" }
 ]
 password = "Foobarbaz!12"
 
@@ -15,5 +16,6 @@ users.each do |attributes|
   user = User.find_or_create_by!(email_address: attributes[:email_address]) do |new_user|
     new_user.password = new_user.password_confirmation = password
   end
+  user.update!(attributes.slice(:first_name, :last_name))
   user.update!(admin: true) if attributes[:admin]
 end

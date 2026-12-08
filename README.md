@@ -2,7 +2,7 @@
 
 Lantern is a personal budgeting tool for keeping track of our spending and planning our budget.
 
-It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, and CI are in place, but there are no domain features yet. The root page (`LandingController`, `app/views/landing/index.rb`) is a landing page that shows an example budget built from hard-coded sample data. Users sign in at `/session` with an email address and password, and can reset a forgotten password by email at `/passwords/new`. In development that email goes only to Mailpit (http://localhost:8025); no real mail is sent until production mail is set up. There is no sign-up. `/home` is a placeholder for the signed-in home page and requires sign-in.
+It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, and CI are in place, but there are no domain features yet. The root page (`LandingController`, `app/views/landing/index.rb`) is a landing page that shows an example budget built from hard-coded sample data. Users sign in at `/session` with an email address and password, and can reset a forgotten password by email at `/passwords/new`. In development that email goes only to Mailpit (http://localhost:8025); no real mail is sent until production mail is set up. There is no sign-up. `/home` is a placeholder for the signed-in home page and requires sign-in. Every user has a first and last name: invitees enter theirs when they accept, and anyone signed in without one is sent to Settings (`/settings/edit`) until they add it.
 
 ## Accounts and invitations
 
@@ -12,7 +12,7 @@ There is no sign-up: the app is invite-only. To make an existing user an admin (
 bin/rails runner 'User.find_by!(email_address: "you@example.com").update!(admin: true)'
 ```
 
-Admins invite people at `/admin/invitations` ("Invite people" in the header). Each invitation emails a link that lasts 7 days; resending replaces the old link, and a link works once. The invitee sets a password from the link and is signed in. Invited users can't sign in until they have accepted. Locally, read the emails in Mailpit (http://localhost:8025). Production email delivery isn't set up yet, so invitations and password-reset emails aren't sent in production.
+Admins invite people at `/admin/invitations` ("Invite people" in the header). Each invitation emails a link that lasts 7 days; resending replaces the old link, and a link works once. The invitee enters their name and a password from the link and is signed in. Invited users can't sign in until they have accepted. Locally, read the emails in Mailpit (http://localhost:8025). Production email delivery isn't set up yet, so invitations and password-reset emails aren't sent in production.
 
 For development sign-in users and their password, see `db/seeds.rb` (load them with `bin/rails db:seed`).
 
@@ -142,7 +142,8 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
 
   ```ruby
   require "io/console"
-  User.create!(email_address: "me@markstarkman.com", password: IO.console.getpass("Password: "), admin: true)
+  User.create!(email_address: "me@markstarkman.com", first_name: "Mark", last_name: "Starkman",
+               password: IO.console.getpass("Password: "), admin: true)
   ```
 
   `getpass` reads the password without echoing it, so it isn't saved in the console's history. It must be at least 12 characters, with an uppercase letter, a lowercase letter, a special character and at least 2 digits. If `IO.console` is `nil` (the terminal has no TTY), create the user with `password: SecureRandom.hex(16) + "aA1!2"` instead, then set your real password through "Forgot password" on the sign-in page.

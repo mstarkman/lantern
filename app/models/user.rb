@@ -3,10 +3,15 @@ class User < ApplicationRecord
   has_many :sessions, dependent: :destroy
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
+  normalizes :first_name, :last_name, with: ->(name) { name.squish }
 
   validates :email_address, presence: true, uniqueness: true,
     format: { with: URI::MailTo::EMAIL_REGEXP }
   validate :password_meets_rules, unless: -> { password.nil? }
+  # Names are required only where a person enters them (Settings, accepting an
+  # invitation), so password resets keep working for users who don't have a
+  # name yet.
+  validates :first_name, :last_name, presence: true, on: :profile
 
   scope :invited, -> { where.not(invitation_sent_at: nil).where(invitation_accepted_at: nil) }
   scope :active, -> { where(invitation_sent_at: nil).or(where.not(invitation_accepted_at: nil)) }
@@ -53,6 +58,21 @@ class User < ApplicationRecord
   end
   private_class_method :already_has_account
 
+  def name_missing?
+    first_name.blank? || last_name.blank?
+  end
+
+  # The email stands in for a missing name (the sidebar still renders on the
+  # Settings page a nameless user is sent to).
+  def full_name
+    name_missing? ? email_address : "#{first_name} #{last_name}"
+  end
+
+  def initials
+    letters = name_missing? ? email_address.first : "#{first_name.first}#{last_name.first}"
+    letters.upcase
+  end
+
   def invited?
     invitation_sent_at.present? && invitation_accepted_at.nil?
   end
@@ -63,17 +83,19 @@ class User < ApplicationRecord
     InvitationsMailer.invite(self).deliver_later
   end
 
-  # Sets the password and marks the invitation accepted. Returns true if saved.
-  def accept_invitation(password:, password_confirmation:)
+  # Sets the name and password and marks the invitation accepted. Returns true if saved.
+  def accept_invitation(first_name:, last_name:, password:, password_confirmation:)
+    self.first_name = first_name
+    self.last_name = last_name
     self.invitation_accepted_at = Time.current
-    change_password(password: password, password_confirmation: password_confirmation).tap do |saved|
+    change_password(password: password, password_confirmation: password_confirmation, context: :profile).tap do |saved|
       restore_attributes([ :invitation_accepted_at ]) unless saved
     end
   end
 
   # Sets a new password. A blank password is rejected (has_secure_password
   # would otherwise ignore it). Returns true if saved.
-  def change_password(password:, password_confirmation:)
+  def change_password(password:, password_confirmation:, context: nil)
     if password.blank?
       errors.add(:password, :blank)
       return false
@@ -81,7 +103,7 @@ class User < ApplicationRecord
 
     self.password = password
     self.password_confirmation = password_confirmation
-    save
+    save(context: context)
   end
 
   private
