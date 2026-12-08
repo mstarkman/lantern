@@ -7,9 +7,9 @@ class Admin::Invitations::ResendsController < Admin::BaseController
 
     if user.invited?
       user.send_invitation!
-      redirect_to admin_users_path, notice: "Invitation sent to #{user.email_address}"
+      redirect_to admin_users_path, success: "Invitation sent to #{user.email_address}"
     else
-      redirect_to admin_users_path, alert: "#{user.email_address} has already accepted their invitation."
+      redirect_to admin_users_path, warning: "#{user.email_address} has already accepted their invitation."
     end
   end
 end

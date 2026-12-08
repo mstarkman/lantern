@@ -15,7 +15,7 @@ class Admin::UsersController < Admin::BaseController
     saved = @user.invited? ? update_invited_user : update_active_user
 
     if saved
-      redirect_to admin_users_path, notice: "Saved #{@user.full_name}"
+      redirect_to admin_users_path, success: "Saved #{@user.full_name}"
     else
       render Views::Admin::Users::Edit.new(user: @user), status: :unprocessable_content
     end
@@ -25,10 +25,10 @@ class Admin::UsersController < Admin::BaseController
   # Admins can't remove themselves, so there's always at least one admin.
   def destroy
     if @user == Current.user
-      redirect_to admin_users_path, alert: "You can't remove yourself"
+      redirect_to admin_users_path, error: "You can't remove yourself"
     else
       @user.destroy!
-      redirect_to admin_users_path, notice: "Removed #{@user.full_name}"
+      redirect_to admin_users_path, success: "Removed #{@user.full_name}"
     end
   end
 

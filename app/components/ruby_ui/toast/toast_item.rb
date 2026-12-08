@@ -66,6 +66,26 @@ module RubyUI
         data-[state=pending]:opacity-0
         data-[state=closing]:opacity-0
         data-[swipe=move]:transition-none
+        #{variant_classes}
+      CLASSES
+    end
+
+    # Lantern: tint each toast by what it means, so a success reads green,
+    # a warning amber and an error red at a glance; info and default stay
+    # neutral. The tint is mixed into the opaque popover color so page content
+    # never shows through. Error uses --destructive-foreground, which is the
+    # brighter red in dark mode (--destructive is too dark to read there).
+    def variant_classes
+      <<~CLASSES.tr("\n", " ").squeeze(" ").strip
+        data-[variant=success]:border-success/50
+        data-[variant=success]:bg-[color-mix(in_oklab,var(--success)_12%,var(--popover))]
+        data-[variant=success]:[&_[data-slot=icon]]:text-success
+        data-[variant=warning]:border-warning/50
+        data-[variant=warning]:bg-[color-mix(in_oklab,var(--warning)_12%,var(--popover))]
+        data-[variant=warning]:[&_[data-slot=icon]]:text-warning
+        data-[variant=error]:border-destructive-foreground/50
+        data-[variant=error]:bg-[color-mix(in_oklab,var(--destructive-foreground)_12%,var(--popover))]
+        data-[variant=error]:[&_[data-slot=icon]]:text-destructive-foreground
       CLASSES
     end
   end

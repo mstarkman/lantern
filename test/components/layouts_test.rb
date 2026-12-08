@@ -46,9 +46,9 @@ class LayoutsTest < ActionDispatch::IntegrationTest
     patch settings_path, params: { first_name: "Morgan", last_name: "Member" }
     follow_redirect!
 
-    assert_select "#ruby-ui-toaster-region[data-controller=ruby-ui--toaster]"
+    assert_select "#ruby-ui-toaster-region[data-controller=ruby-ui--toaster][data-position=top-center]"
     assert_select "#ruby-ui-toaster-region[data-turbo-permanent]", false
-    assert_select "#ruby-ui-toaster-region li#flash-notice[data-variant=info]", "Settings saved"
+    assert_select "#ruby-ui-toaster-region li#flash-success[data-variant=success]", "Settings saved"
     assert_select "[data-flash]", false
 
     sign_out

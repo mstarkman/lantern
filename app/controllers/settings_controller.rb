@@ -12,7 +12,7 @@ class SettingsController < SignedInController
     @user.assign_attributes(settings_params)
 
     if @user.save(context: :profile)
-      redirect_to edit_settings_path, notice: "Settings saved"
+      redirect_to edit_settings_path, success: "Settings saved"
     else
       render Views::Settings::Edit.new(user: @user), status: :unprocessable_content
     end

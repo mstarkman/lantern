@@ -25,7 +25,7 @@ class Admin::InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_users_path
     assert_enqueued_emails 1
     follow_redirect!
-    assert_select "#flash-notice", "Invitation sent to new@example.com"
+    assert_select "#flash-success[data-variant=success]", "Invitation sent to new@example.com"
   end
 
   test "inviting an active user re-renders with an error" do
