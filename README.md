@@ -6,9 +6,9 @@ It's a Rails 8.1 app at an early stage. Today you can:
 
 - sign in (invite only) and reset a forgotten password by email
 - see the budgets you belong to on the dashboard and open each one (a budget page shows only its name so far)
-- set your name and theme in Settings, and, as an admin, invite and manage users
+- set your name and theme in Settings (anyone without a name is asked for one first), and, as an app admin, invite and manage users
 
-Budgets are shared by several people, each a normal member or a budget admin. There's no page for creating budgets yet, so make them in the console. The public landing page shows an example budget with sample data.
+A budget is shared by one or more people, each a normal member or a budget admin. There's no page for creating budgets yet, so make them in the console. The public landing page shows an example budget with sample data.
 
 ## Accounts and invitations
 

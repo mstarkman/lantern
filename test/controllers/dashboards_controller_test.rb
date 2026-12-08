@@ -68,6 +68,17 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "badges only the budgets the user is an admin of" do
+    budgets(:vacation_fund).memberships.create!(user: users(:member), access_level: :admin)
+    sign_in_as users(:member)
+    get dashboard_url
+
+    assert_select "main a[data-budget-tile=?]", budgets(:vacation_fund).id.to_s, text: /Admin/
+    assert_select "main a[data-budget-tile=?]", budgets(:household).id.to_s do
+      assert_select "span", text: "Admin", count: 0
+    end
+  end
+
   test "a user with no budgets sees an empty state" do
     budget_memberships(:household_member).destroy!
     sign_in_as users(:member)

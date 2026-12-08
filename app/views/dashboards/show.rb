@@ -9,7 +9,7 @@ class Views::Dashboards::Show < Views::Base
   # budgets: the user's budgets, in the order to show them.
   # admin_budget_ids: ids of the budgets the user is an admin of.
   def initialize(budgets:, admin_budget_ids:)
-    @budgets = budgets
+    @budgets = budgets.to_a # one query, then any? and each use the loaded rows
     @admin_budget_ids = admin_budget_ids.to_set
     super()
   end
