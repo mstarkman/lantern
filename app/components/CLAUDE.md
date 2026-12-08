@@ -41,3 +41,19 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 - Each user picks a theme in Settings (`users.theme`: `light`, `dark` or `system`). The layout puts it on `<body>` as a class (`Layouts::Base#theme`, which is `"system"` on public pages and `Current.user.theme` in `Layouts::App`). Tailwind's `dark:` variant applies under `.dark`, and under `.system` when the device is in dark mode (`@custom-variant dark` in `application.css`). Don't use RubyUI's `ThemeToggle`: it stores the choice in the browser, not on the account.
 - Theme colors are CSS variables in `app/assets/tailwind/application.css` (`--primary`, `--muted`, etc.). The dark values live in two blocks that must stay identical: `.dark` and `.system` inside `@media (prefers-color-scheme: dark)`. Use the semantic classes (`bg-primary`, `text-muted-foreground`) rather than raw Tailwind colors, so the theme stays consistent.
 - Classes passed to a component (`Card(class: "p-8")`) are merged with its defaults by `tailwind_merge`, so a caller's class wins over a conflicting default.
+
+## Logo and icons
+
+- `Components::Logo` (`app/components/logo.rb`) is the Lantern mark: an amber flame on a rounded tile. Use `render Components::Logo.new(wordmark: true)` wherever the app shows its name as a brand (the public header and the sidebar header do), and `render Components::Logo.new(size: "size-6")` for the mark alone at another size (the mobile top bar in `Layouts::App` does). Don't redraw the flame anywhere else.
+- Two versions, named by mode:
+  - **Light-mode version:** near-black tile `#171717` (`fill-primary`), flame `#f59e0b`, core `#fde68a`.
+  - **Dark-mode version** (wherever `dark:` applies: the `dark` theme, or `system` on a device in dark mode): white tile `#fafafa` (`fill-primary`), flame `#d97706`, core `#fcd34d`.
+  - The tile hex values are the theme's `--primary` (`oklch(0.205 0 0)` light, `oklch(0.985 0 0)` dark, in `app/assets/tailwind/application.css`). If `--primary` changes, change the tile fills in `public/icon.svg` and `public/icon.png` to match.
+- The flame colors are exact hex classes (`Components::Logo::FLAME_FILL`, `CORE_FILL`), not `fill-amber-*`: Tailwind v4's amber scale is oklch and doesn't match these hex values.
+- `public/icon.svg` is the favicon: the same paths and colors, with a `prefers-color-scheme: dark` rule, so it follows the browser's theme rather than the app's. If you change the drawing or a color, change both files. `test/config/icons_test.rb` fails if they drift.
+- `public/icon.png` (512x512) is used for `apple-touch-icon`, the PWA manifest and browsers without SVG favicons. It is the light-mode version (near-black tile) as a full square with no rounded corners, because iOS and Android round it themselves. To regenerate it:
+  1. Copy `public/icon.svg` to `tmp/icon-png.svg`.
+  2. In the copy, delete the `<style>` block and the `rx` attribute on the `<rect>`, and add the light-mode fills inline: `fill="#171717"` on the `<rect>`, `fill="#f59e0b"` on the first `<path>`, `fill="#fde68a"` on the second.
+  3. Run `ruby -rvips -e 'Vips::Image.svgload("tmp/icon-png.svg").flatten(background: [23, 23, 23]).write_to_file("public/icon.png", compression: 9, strip: true)'`.
+- The icons aren't fingerprinted, and production serves `public/` with a one-year cache. When you change an icon's design after launch, give the files new names (for example `icon-v2.svg`) and update the links in `app/components/layouts/base.rb`, `app/views/pwa/manifest.json.erb` and `public/*.html`, or returning visitors keep the old one.
+- The static error pages in `public/*.html` link both icons by hand. `test/config/icons_test.rb` checks both links.
