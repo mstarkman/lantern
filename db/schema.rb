@@ -10,7 +10,23 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_020800) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_165554) do
+  create_table "budget_memberships", force: :cascade do |t|
+    t.integer "budget_id", null: false
+    t.integer "user_id", null: false
+    t.string "access_level", default: "normal", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["budget_id", "user_id"], name: "index_budget_memberships_on_budget_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_budget_memberships_on_user_id"
+  end
+
+  create_table "budgets", force: :cascade do |t|
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "ip_address"
@@ -34,5 +50,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_020800) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
+  add_foreign_key "budget_memberships", "budgets"
+  add_foreign_key "budget_memberships", "users"
   add_foreign_key "sessions", "users"
 end

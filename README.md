@@ -2,7 +2,7 @@
 
 Lantern is a personal budgeting tool for keeping track of our spending and planning our budget.
 
-It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, and CI are in place, but there are no domain features yet. The root page (`LandingController`, `app/views/landing/index.rb`) is a landing page that shows an example budget built from hard-coded sample data. Users sign in at `/session` with an email address and password, and can reset a forgotten password by email at `/passwords/new`. In development that email goes only to Mailpit (http://localhost:8025); no real mail is sent until production mail is set up. There is no sign-up. `/dashboard` is a placeholder for the signed-in dashboard and requires sign-in. Every user has a first and last name: invitees enter theirs when they accept, and anyone signed in without one is sent to Settings (`/settings/edit`) until they add it.
+It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, and CI are in place, and the first domain models exist: a `Budget` has a name and is shared by one or more users, each with a `normal` or `admin` access level stored on a `BudgetMembership`. There are no budget pages yet. The root page (`LandingController`, `app/views/landing/index.rb`) is a landing page that shows an example budget built from hard-coded sample data. Users sign in at `/session` with an email address and password, and can reset a forgotten password by email at `/passwords/new`. In development that email goes only to Mailpit (http://localhost:8025); no real mail is sent until production mail is set up. There is no sign-up. `/dashboard` is a placeholder for the signed-in dashboard and requires sign-in. Every user has a first and last name: invitees enter theirs when they accept, and anyone signed in without one is sent to Settings (`/settings/edit`) until they add it.
 
 ## Accounts and invitations
 
@@ -14,7 +14,7 @@ bin/rails runner 'User.find_by!(email_address: "you@example.com").update!(admin:
 
 Admins see everyone, invite people, edit a user's name and email, and remove users on the Manage users page at `/admin/users` ("Manage users" in the menu under your name, at the bottom of the sidebar). Changing a pending invitation's email sends a fresh invitation. Admins can't remove themselves. Each invitation emails a link that lasts 7 days; resending replaces the old link, and a link works once. The invitee enters their name and a password from the link and is signed in. Invited users can't sign in until they have accepted. Locally, read the emails in Mailpit (http://localhost:8025). Production email delivery isn't set up yet, so invitations and password-reset emails aren't sent in production.
 
-For development sign-in users and their password, see `db/seeds.rb` (load them with `bin/rails db:seed`). The seeds also add two sample users (one with each fixed theme) and a pending invitation, without sending email.
+For development sign-in users and their password, see `db/seeds.rb` (load them with `bin/rails db:seed`). The seeds also add two sample users (one with each fixed theme), a pending invitation (without sending email), and a "Household" budget shared by the admin and the member.
 
 ## Tech stack
 

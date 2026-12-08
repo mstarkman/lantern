@@ -21,7 +21,8 @@ class Admin::UsersController < Admin::BaseController
     end
   end
 
-  # Removing a user deletes the account and its sessions (signing them out).
+  # Removing a user deletes the account, its sessions (signing them out) and its
+  # budget access (BudgetMembership rows). Their budgets stay.
   # Admins can't remove themselves, so there's always at least one admin.
   def destroy
     if @user == Current.user

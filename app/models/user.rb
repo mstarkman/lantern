@@ -1,6 +1,9 @@
 class User < ApplicationRecord
   has_secure_password
   has_many :sessions, dependent: :destroy
+  # Removing a user removes their access to budgets, but not the budgets.
+  has_many :budget_memberships, dependent: :destroy
+  has_many :budgets, through: :budget_memberships
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :first_name, :last_name, with: ->(name) { name.squish }

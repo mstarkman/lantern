@@ -28,3 +28,15 @@ invitee = User.find_or_create_by!(email_address: "invitee@example.com") do |new_
   new_user.password = new_user.password_confirmation = User.placeholder_password
 end
 invitee.update_columns(invitation_sent_at: Time.current) if invitee.invitation_sent_at.nil?
+
+# A shared budget: Mark is its admin and Morgan a normal member. Re-seeding
+# resets their access levels.
+budget = Budget.find_by(name: "Household") ||
+  Budget.new(name: "Household").tap do |new_budget|
+    new_budget.memberships.build(user: User.find_by!(email_address: "me@markstarkman.com"), access_level: :admin)
+    new_budget.save!
+  end
+{ "me@markstarkman.com" => :admin, "member@markstarkman.com" => :normal }.each do |email_address, access_level|
+  membership = budget.memberships.find_or_initialize_by(user: User.find_by!(email_address: email_address))
+  membership.update!(access_level: access_level)
+end

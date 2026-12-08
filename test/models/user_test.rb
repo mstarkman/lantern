@@ -213,4 +213,18 @@ class UserTest < ActiveSupport::TestCase
     assert_not user.update(theme: "blue")
     assert user.errors.of_kind?(:theme, :inclusion)
   end
+
+  test "lists the budgets the user can access" do
+    assert_equal [ budgets(:household) ], users(:member).budgets
+    assert_empty users(:invitee).budgets
+  end
+
+  test "destroying a user removes their budget access but keeps the budget" do
+    assert_difference "BudgetMembership.count", -1 do
+      assert_no_difference "Budget.count" do
+        users(:member).destroy!
+      end
+    end
+    assert_equal [ users(:admin) ], budgets(:household).users
+  end
 end
