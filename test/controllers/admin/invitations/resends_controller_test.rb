@@ -27,6 +27,6 @@ class Admin::Invitations::ResendsControllerTest < ActionDispatch::IntegrationTes
     assert_redirected_to admin_users_path
     assert_enqueued_emails 0
     follow_redirect!
-    assert_select "[data-flash=alert]", /already accepted/
+    assert_select "#flash-alert", /already accepted/
   end
 end

@@ -25,7 +25,7 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     patch settings_path, params: { first_name: "Mo", last_name: "Member" }
     assert_redirected_to edit_settings_path
     follow_redirect!
-    assert_select "[data-flash=notice]", "Settings saved"
+    assert_select "#flash-notice", "Settings saved"
     assert_equal "Mo Member", users(:member).reload.full_name
   end
 
@@ -49,7 +49,7 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_redirected_to edit_settings_path
     follow_redirect!
-    assert_select "[data-flash=notice]", "Add your name to continue"
+    assert_select "#flash-notice", "Add your name to continue"
 
     get edit_settings_path
     assert_response :success

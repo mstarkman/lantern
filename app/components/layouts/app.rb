@@ -2,7 +2,8 @@
 
 # The layout for signed-in pages. SignedInController uses it. A full-height
 # sidebar (Components::AppSidebar) sits beside the page; on small screens it
-# slides out from a trigger in a thin top bar, beside the logo.
+# slides out from a trigger in a thin top bar, beside the logo. Flash
+# messages show as RubyUI toasts (bottom right) instead of inline alerts.
 class Components::Layouts::App < Components::Layouts::Base
   private
 
@@ -16,9 +17,18 @@ class Components::Layouts::App < Components::Layouts::Base
           SidebarTrigger()
           a(href: dashboard_path) { render Components::Logo.new(size: "size-6") }
         end
-        flash_messages
         yield
       end
     end
+    flash_toasts
+  end
+
+  # Each flash message as a toast: notice is :info, alert is :warning
+  # (RubyUI::Toast::FLASH_VARIANTS). ToastRegion marks itself
+  # data-turbo-permanent, so Turbo would keep the previous page's region and
+  # drop the new page's flash after a redirect; turbo_permanent: false turns
+  # that off so each page renders its own toasts.
+  def flash_toasts
+    ToastRegion(flash: flash, data: { turbo_permanent: false })
   end
 end
