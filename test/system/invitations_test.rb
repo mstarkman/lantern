@@ -9,7 +9,7 @@ class InvitationsTest < ApplicationSystemTestCase
 
   teardown { ActiveJob::Base.queue_adapter = @queue_adapter }
 
-  test "an admin invites someone who sets a password and lands on home" do
+  test "an admin invites someone who sets a password and lands on the dashboard" do
     sign_in_through_form "me@markstarkman.com"
     click_on "Invite people"
     fill_in "Email address", with: "friend@example.com"

@@ -10,7 +10,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{new_password_path}']", "Forgot password?"
   end
 
-  test "signing in lands on /home" do
+  test "signing in lands on /dashboard" do
     post session_path, params: { email_address: "me@markstarkman.com", password: "Foobarbaz!12" }
     assert_redirected_to dashboard_url
   end

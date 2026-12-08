@@ -15,7 +15,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "main", /Signing in as invitee@example.com/
   end
 
-  test "setting a valid password signs in and lands on home" do
+  test "setting a valid password signs in and lands on the dashboard" do
     patch invitation_path(@token), params: { first_name: "Ivy", last_name: "Invitee", password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12" }
     assert_redirected_to dashboard_path
     assert_not @invitee.reload.invited?
