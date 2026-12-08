@@ -102,7 +102,7 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
   - label "First name", `id`/`name` `first_name`, `required: true`, `autocomplete: "given-name"`
   - label "Last name", `id`/`name` `last_name`, `required: true`, `autocomplete: "family-name"`
 
-  Each field's `value` comes from the user, and each has a `FormFieldError` with that attribute's messages. It follows the same pattern as `Components::PasswordFields`. Tasks 3 and 11 reuse it.
+  Each field's `value` comes from the user, and each has a `FormFieldError` with that attribute's messages. It follows the same pattern as `Components::PasswordFields`. Tasks 3 and 10 reuse it.
 
 - [ ] **Step 1: Write the failing tests**
   - Controller:
@@ -259,7 +259,7 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
   - The menu holds `a[href='#{edit_settings_path}']` "Settings" and `form[action='#{session_path}'] input[name=_method][value=delete]`.
   - The member has no "Manage users" link. The admin has `a[href='#{admin_invitations_path}']` "Manage users".
   - The old header is gone: `assert_select "body > header", 0`.
-  - `"a nameless user's settings page renders the sidebar"`: `users(:member).update_columns(first_name: nil)`, sign in, `get edit_settings_path` gives 200, and the footer shows "member@markstarkman.com" and "M".
+  - `"a nameless user's settings page renders the sidebar"`: `users(:member).update_columns(first_name: nil)`, sign in, `get edit_settings_path` gives 200, the footer shows "member@markstarkman.com", and `[data-ruby-ui--avatar-target=fallback]` has the text "M".
   - `"a failed settings save keeps the saved name in the sidebar"`: `patch settings_path, params: { first_name: "", last_name: "Member" }` gives 422, and the footer still shows "Morgan Member".
   - System test `test/system/sidebar_test.rb`:
     - `"the name menu opens upward with settings and sign out"`: sign in as the member, `click_on "Morgan Member"`, then `assert_link "Settings"`. The menu's top is above the trigger's top (`evaluate_script` with `getBoundingClientRect().top`). `click_on "Sign out"` lands on `new_session_path`.
@@ -276,7 +276,7 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
     - `SidebarFooter` › `DropdownMenu(options: { placement: "top-start" }, class: "w-full")`:
       - `DropdownMenuTrigger(class: "w-full")` › `SidebarMenuButton(size: :lg)` containing:
         - `Avatar(size: :sm) { AvatarFallback { user.initials } }`
-        - a `div(class: "grid min-w-0 flex-1")` with `span(class: "truncate font-medium") { full_name }` and `span(class: "truncate text-xs text-muted-foreground") { email }`
+        - a `div(class: "grid min-w-0 flex-1")` with `span(class: "truncate font-medium") { full_name }`, and then, unless `name_missing?` (where `full_name` is already the email), `span(class: "truncate text-xs text-muted-foreground") { email }`
         - `Lucide::ChevronsUpDown`
       - `DropdownMenuContent` holds:
         - `DropdownMenuItem(href: edit_settings_path)` with `Lucide::Settings` and "Settings"
@@ -308,24 +308,24 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
   - Model: `User.new.theme == "system"`. `users(:admin).update(theme: "blue")` is false, with an error on `:theme`.
   - Layout:
     - Signed out, `get root_url` has `body.system`.
-    - Signed in as the member (fixture `dark`), `get dashboard_path` has `body.dark`.
+    - Signed in as the member (fixture `dark`), `get dashboard_path` has `body.dark`, and `get root_url` (the public layout) has `body.system`.
   - Settings:
     - `patch settings_path, params: { first_name: "Morgan", last_name: "Member", theme: "light" }`, then `reload.theme == "light"`, and the following page has `body.light`.
     - The edit page has three `input[type=radio][name=theme]`, and `value=dark` is `[checked]` for the member.
   - CSS (in `test/components/layouts_test.rb`): `File.read(Rails.root.join("app/assets/tailwind/application.css"))` matches `/prefers-color-scheme: dark/` and `/\.system/`.
-  - System test: sign in as the admin (`system`), open Settings, choose "Dark", click "Save". `assert_selector "body.dark"`, and `evaluate_script("getComputedStyle(document.body).backgroundColor")` differs from what it was before.
+  - System test: sign in as the admin (`system`), open Settings, choose "Dark", click "Save". `assert_selector "body.dark"`, and `evaluate_script("getComputedStyle(document.body).backgroundColor")` is not `"rgb(255, 255, 255)"`. Before saving, with the OS in light mode (the browser default), it is white.
 - [ ] **Step 2: Run** the tests. Expected: FAIL.
 - [ ] **Step 3: Implement**
   - Migration: `add_column :users, :theme, :string, null: false, default: "system"`.
   - `enum :theme, { light: "light", dark: "dark", system: "system" }, default: :system, validate: true`.
   - `settings_params` permits `:theme`.
   - The Settings view gets a "Theme" `FormField` with three `label` + `RadioButton(name: "theme", value:, id: "theme_#{value}", checked: @user.theme == value)` rows: Light, Dark, System ("Match your device").
-  - `Layouts::Base`: `body(class: ["bg-background text-foreground antialiased", Current.user&.theme || "system"])`.
+  - `Layouts::Base`: `body(class: ["bg-background text-foreground antialiased", theme])`, with a private `theme` that returns `"system"`. `Layouts::App` overrides `theme` to return `Current.user.theme`. Public pages always use `system`, even when signed in.
   - CSS:
     - Replace the `@custom-variant dark` line with a block: `&:is(.dark, .dark *) { @slot; }` plus `@media (prefers-color-scheme: dark) { &:is(.system, .system *) { @slot; } }`. It matches `<body>` itself as well as its descendants, because the class is on `<body>`.
     - Copy the `.dark { … }` variable block into `@media (prefers-color-scheme: dark) { .system { … } }`, with a comment on both blocks saying to keep them in sync.
     - Add `color-scheme: dark` to both blocks.
-    - Signed-out pages now follow the OS dark setting. Add a system test that emulates dark mode (`page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [{ name: "prefers-color-scheme", value: "dark" }])`), visits `root_path`, and checks that the body background differs from the light one.
+    - Signed-out pages now follow the OS dark setting. Add a system test that emulates dark mode (`page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [{ name: "prefers-color-scheme", value: "dark" }])`), visits `root_path`, and checks that `getComputedStyle(document.body).backgroundColor` is not `"rgb(255, 255, 255)"`. The override outlives Capybara's reset, so clear it in an `ensure` (`execute_cdp("Emulation.setEmulatedMedia", features: [])`). Without that, other tests that share the browser run in dark mode, depending on test order.
   - Seeds: admin `system`, member `dark`.
 - [ ] **Step 4: Run** `bin/rails db:migrate db:seed`, `bin/rails test` and `bin/rails test:system`. Expected: PASS.
 - [ ] **Step 5: Commit** ("Light, dark or system theme saved per user"). Docs: root `CLAUDE.md` (the theme column), `app/components/CLAUDE.md` Styling (the body class, the `system` variant, don't use `ThemeToggle`). Run all checks and the review panel, push, and open the PR with `--base nav-3-sidebar`.
@@ -350,7 +350,7 @@ Before each PR is pushed or opened, run the review panel (`review-panel` skill) 
 - [ ] **Step 1: Write the failing tests**
   - Users index:
     - 404 for the member, and a redirect when signed out.
-    - The admin sees the title `"Manage users · Lantern"`, `td` "Morgan Member", `td` "member@markstarkman.com", an "Admin" badge on the admin's row, and "Invited" with "—" as the name on the invitee's row.
+    - The admin sees the title `"Manage users · Lantern"`, `td` "Morgan Member", `td` "member@markstarkman.com", an "Admin" badge on the admin's row, and on the invitee's row "Invited", with "—" as the name (the spec: "—" when `name_missing?`).
     - There's a Resend form for the invitee only, and `form[action='#{admin_invitations_path}']` (the invite card).
   - Invitations: `get "/admin/invitations"` gives 404. `create` redirects to `admin_users_path`. Errors re-render with the title "Manage users · Lantern".
   - Resends redirect to `admin_users_path`.

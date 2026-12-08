@@ -35,7 +35,9 @@ required), a Settings page where they manage their name and the colour theme
 
 - No profile photos: the avatar shows initials.
 - Signed-out pages (landing, sign-in, password reset, invitation) don't get a
-  theme choice: they always follow the operating system setting.
+  theme choice: they always follow the operating system setting, even for a
+  signed-in user who opens the landing page. Only the App layout uses the
+  saved theme.
 - No changing your own email or password from Settings (password reset
   already exists).
 - No admin control over who is an admin (`admin` stays console-only, see
@@ -188,9 +190,10 @@ notice "Add your name to continue". `SettingsController` skips it.
 
 ### Theme
 
-- `Components::Layouts::Base` puts the theme class on `<body>`: `"dark"`,
-  `"light"` or `"system"` from `Current.user&.theme`, and `"system"` when
-  signed out. *(Builder's call: not `<html>`, because Turbo Drive swaps
+- `Components::Layouts::Base` puts the theme class on `<body>` from a
+  private `theme` method that returns `"system"`. `Layouts::App` overrides it
+  with `Current.user.theme` (`"light"`, `"dark"` or `"system"`), so public
+  pages always follow the OS. *(Builder's call: not `<html>`, because Turbo Drive swaps
   `<body>` on each visit but never updates `<html>` attributes. With the class
   on `<html>`, the theme would go stale after saving Settings, signing in and
   signing out until a hard refresh. The `.dark` variable block and the
@@ -233,7 +236,8 @@ the password fields. Its heading changes to "Set up your account".
 - **index:** at the top, the invite card moved from today's invitations page
   (it posts to `admin_invitations_path`, and the redirect target changes to
   `admin_users_path`). Below it, a `Table` with a row per user:
-  - Name: `full_name`, which is the email for anyone without a name.
+  - Name: "—" when `name_missing?`, otherwise `full_name`. The table has its
+    own Email column, so the email fallback isn't needed here.
   - Email.
   - Role: an "Admin" `Badge`.
   - Status: Active or Invited, plus the sent date.
