@@ -19,8 +19,8 @@ class Components::Layouts::App < Components::Layouts::Base
         end
         yield
       end
+      flash_toasts
     end
-    flash_toasts
   end
 
   # Each flash message as a toast: notice is :info, alert is :warning
@@ -30,9 +30,18 @@ class Components::Layouts::App < Components::Layouts::Base
   # that off so each page renders its own toasts.
   #
   # Below md, the toasts start under the h-12 top bar (max-md:top-12!) so they
-  # never cover the sidebar trigger; the region's own top-0 is more specific,
-  # hence the !important.
+  # never cover the sidebar trigger. From md up, the desktop sidebar is always
+  # open, so the toasts center on the area beside it (where Components::Page
+  # centers forms and tables), not on the window: half the sidebar's width to
+  # the right. --sidebar-width is set on SidebarWrapper, which is why the region
+  # renders inside it. The region's own data-[position] top-0 and left-1/2 are
+  # more specific, hence the !important.
   def flash_toasts
-    ToastRegion(position: :top_center, flash: flash, class: "max-md:top-12!", data: { turbo_permanent: false })
+    ToastRegion(
+      position: :top_center,
+      flash: flash,
+      class: "max-md:top-12! md:left-[calc(50%+var(--sidebar-width)/2)]!",
+      data: { turbo_permanent: false }
+    )
   end
 end

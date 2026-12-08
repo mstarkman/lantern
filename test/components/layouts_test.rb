@@ -47,7 +47,7 @@ class LayoutsTest < ActionDispatch::IntegrationTest
     follow_redirect!
 
     assert_select "#ruby-ui-toaster-region[data-controller=ruby-ui--toaster][data-position=top-center]"
-    assert_select "#ruby-ui-toaster-region.max-md\\:top-12\\!"
+    assert_select "[data-controller=ruby-ui--sidebar] #ruby-ui-toaster-region.max-md\\:top-12\\!"
     assert_select "#ruby-ui-toaster-region[data-turbo-permanent]", false
     assert_select "#ruby-ui-toaster-region li#flash-success[data-variant=success]", "Settings saved"
     assert_select "[data-flash]", false
