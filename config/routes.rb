@@ -9,7 +9,9 @@ Rails.application.routes.draw do
   # budget's edit page adds, changes and removes its members (memberships).
   namespace :admin do
     resources :users, only: %i[index edit update destroy]
-    resources :budgets, only: %i[index create edit update]
+    resources :budgets, only: %i[index create edit update] do
+      resources :memberships, only: %i[create update destroy], module: :budgets
+    end
     resources :invitations, only: :create do
       resource :resend, only: :create, module: :invitations
     end

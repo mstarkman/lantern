@@ -145,4 +145,59 @@ class Admin::BudgetsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-ruby-ui--form-field-target=error]", "Name can't be blank"
     assert_equal "Household", budgets(:household).reload.name
   end
+
+  test "the edit page lists members with their role and actions" do
+    sign_in_as users(:admin)
+    get edit_admin_budget_path(budgets(:household))
+
+    admin_row = "tr[data-membership-id='#{budget_memberships(:household_admin).id}']"
+    member_row = "tr[data-membership-id='#{budget_memberships(:household_member).id}']"
+    assert_select "#{admin_row} td", "Mark Starkman"
+    assert_select "#{admin_row} td", /Admin/
+    assert_select "#{member_row} td", "Morgan Member"
+    assert_select "#{member_row} td", /Member/
+    assert_select "#{member_row} button", "Make admin"
+    assert_select "#{member_row} button", "Remove"
+    # Household's only admin can't be demoted or removed.
+    assert_select "#{admin_row} button", text: "Make member", count: 0
+    assert_select "#{admin_row} button", text: "Remove", count: 0
+  end
+
+  test "an admin can be demoted or removed once there's another admin" do
+    budget_memberships(:household_member).admin!
+    sign_in_as users(:admin)
+    get edit_admin_budget_path(budgets(:household))
+
+    admin_row = "tr[data-membership-id='#{budget_memberships(:household_admin).id}']"
+    assert_select "#{admin_row} button", "Make member"
+    assert_select "#{admin_row} button", "Remove"
+  end
+
+  test "the add form lists only people who aren't members yet" do
+    sign_in_as users(:admin)
+    get edit_admin_budget_path(budgets(:vacation_fund))
+
+    assert_select "form[action='#{admin_budget_memberships_path(budgets(:vacation_fund))}']" do
+      options = css_select("select[name=user_id] option").map { |option| option.text.strip }
+      assert_equal [ "Morgan Member", "invitee@example.com" ], options
+      assert_select "input[type=checkbox][name=admin][value='1']"
+    end
+  end
+
+  test "when everyone is a member, the add form says so" do
+    budgets(:household).memberships.create!(user: users(:invitee))
+    sign_in_as users(:admin)
+    get edit_admin_budget_path(budgets(:household))
+
+    assert_select "p", "Everyone is already a member of this budget."
+    assert_select "form[action='#{admin_budget_memberships_path(budgets(:household))}']", 0
+  end
+
+  test "the edit page flags a budget with no admin" do
+    budgets(:household).memberships.where(user: users(:admin)).delete_all
+    sign_in_as users(:admin)
+    get edit_admin_budget_path(budgets(:household))
+
+    assert_select "[role=alert]", /This budget has no admin/
+  end
 end
