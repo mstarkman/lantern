@@ -15,6 +15,8 @@ module RubyUI
       destructive: "text-destructive bg-destructive/10 ring-destructive/20",
       success: "text-success bg-success/10 ring-success/20",
       warning: "text-warning bg-warning/10 ring-warning/20",
+      # Lantern addition: the indigo brand accent (see --brand in application.css).
+      brand: "text-brand bg-brand-muted ring-brand-border",
       slate: "text-slate-500 bg-slate-500/10 ring-slate-500/20",
       gray: "text-gray-500 bg-gray-500/10 ring-gray-500/20",
       zinc: "text-zinc-500 bg-zinc-500/10 ring-zinc-500/20",

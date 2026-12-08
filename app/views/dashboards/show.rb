@@ -42,12 +42,14 @@ class Views::Dashboards::Show < Views::Base
       data: { budget_tile: budget.id },
       class: "group block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     ) do
-      Card(class: "flex h-full items-center justify-between gap-3 p-6 transition-colors group-hover:bg-muted/50") do
+      Card(class: "flex h-full items-center justify-between gap-3 border-brand-border p-6 transition-colors group-hover:border-brand-border-strong group-hover:bg-muted/50") do
         div(class: "flex min-w-0 items-center gap-3") do
-          Lucide::Wallet(class: "size-5 shrink-0 text-muted-foreground")
+          span(class: "flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-muted text-brand") do
+            Lucide::Wallet(class: "size-5")
+          end
           h2(class: "truncate text-lg font-semibold") { budget.name }
         end
-        Badge(variant: :outline, size: :sm, class: "shrink-0") { "Admin" } if membership.admin?
+        Badge(variant: :brand, size: :sm, class: "shrink-0") { "Admin" } if membership.admin?
       end
     end
   end
