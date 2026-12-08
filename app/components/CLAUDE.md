@@ -28,7 +28,7 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 
 ## Page column
 
-- `Components::Page` (`app/components/page.rb`): the content column and `<h1>` of every signed-in page. `render Components::Page.new(title: "Dashboard") do ... end`, with an optional `width:`:
+- `Components::Page` (`app/components/page.rb`): the content column and `<h1>` of every signed-in page. `render Components::Page.new(title: "Dashboard") do ... end` (the block is optional, for a page that is only a heading), with an optional `width:`:
   - `:wide` (`max-w-6xl`, the default): left-aligned content such as Dashboard.
   - `:form` (`max-w-2xl`, centered): a single form card (Settings, Edit user).
   - `:table` (`max-w-4xl`, centered): pages with a table, with or without a form (Manage users).
@@ -62,6 +62,7 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 
 - Each user picks a theme in Settings (`users.theme`: `light`, `dark` or `system`). The layout puts it on `<body>` as a class (`Layouts::Base#theme`, which is `"system"` on public pages and `Current.user.theme` in `Layouts::App`). Tailwind's `dark:` variant applies under `.dark`, and under `.system` when the device is in dark mode (`@custom-variant dark` in `application.css`). Don't use RubyUI's `ThemeToggle`: it stores the choice in the browser, not on the account.
 - Theme colors are CSS variables in `app/assets/tailwind/application.css` (`--primary`, `--muted`, etc.). The dark values live in two blocks that must stay identical: `.dark` and `.system` inside `@media (prefers-color-scheme: dark)`. Use the semantic classes (`bg-primary`, `text-muted-foreground`) rather than raw Tailwind colors, so the theme stays consistent.
+- The brand accent is Tailwind's indigo, as theme variables in `application.css` (light values in `:root`, dark values in both dark blocks): `--brand` (icons and text: indigo-600, indigo-300 in dark), `--brand-muted` (soft fills: indigo-50, indigo-500 at 15% in dark), `--brand-border` (outlines: indigo-200, indigo-900 in dark) and `--brand-border-strong` (hover outlines: indigo-400, indigo-700 in dark). Use them as `text-brand`, `bg-brand-muted`, `border-brand-border` and so on, never raw `indigo-*` classes. `Badge(variant: :brand)` is a Lantern addition to `app/components/ruby_ui/badge/badge.rb` that uses them. The dashboard's budget tiles are the first use (indigo outline, the wallet icon on a `bg-brand-muted` square, and the brand Admin badge); keep the accent light, for things a user can click or a status worth noticing.
 - Classes passed to a component (`Card(class: "p-8")`) are merged with its defaults by `tailwind_merge`, so a caller's class wins over a conflicting default.
 
 ## Logo and icons

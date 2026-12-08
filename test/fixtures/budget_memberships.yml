@@ -7,3 +7,8 @@ household_member:
   budget: household
   user: member
   access_level: normal
+
+vacation_fund_admin:
+  budget: vacation_fund
+  user: admin
+  access_level: admin

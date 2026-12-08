@@ -31,7 +31,7 @@ class Components::Page < Components::Base
   def view_template(&)
     div(class: "mx-auto w-full #{@width} space-y-8 px-6 py-10") do
       h1(class: "text-3xl font-bold tracking-tight") { @title }
-      yield
+      yield if block_given?
     end
   end
 end

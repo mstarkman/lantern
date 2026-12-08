@@ -56,6 +56,14 @@
   --warning-foreground: hsl(0 0% 100%);
   --success: hsl(87 100% 37%);
   --success-foreground: hsl(0 0% 100%);
+
+  /* Lantern's brand accent: Tailwind's indigo. Used sparingly (dashboard tiles
+     for now): brand for icons and text, brand-muted for soft fills,
+     brand-border and brand-border-strong (hover) for outlines. */
+  --brand: oklch(51.1% 0.262 276.966); /* indigo-600 */
+  --brand-muted: oklch(96.2% 0.018 272.314); /* indigo-50 */
+  --brand-border: oklch(87% 0.065 274.039); /* indigo-200 */
+  --brand-border-strong: oklch(67.3% 0.182 276.935); /* indigo-400 */
 }
 
 /* Dark colors. Keep in sync with the .system block below. */
@@ -99,6 +107,11 @@
   --warning-foreground: hsl(0 0% 100%);
   --success: hsl(84 81% 44%);
   --success-foreground: hsl(0 0% 100%);
+
+  --brand: oklch(78.5% 0.115 274.713); /* indigo-300 */
+  --brand-muted: oklch(58.5% 0.233 277.117 / 0.15); /* indigo-500 at 15% */
+  --brand-border: oklch(35.9% 0.144 278.697); /* indigo-900 */
+  --brand-border-strong: oklch(45.7% 0.24 277.023); /* indigo-700 */
 }
 
 /* The same dark colors for .system when the device is in dark mode.
@@ -144,6 +157,11 @@
     --warning-foreground: hsl(0 0% 100%);
     --success: hsl(84 81% 44%);
     --success-foreground: hsl(0 0% 100%);
+
+    --brand: oklch(78.5% 0.115 274.713); /* indigo-300 */
+    --brand-muted: oklch(58.5% 0.233 277.117 / 0.15); /* indigo-500 at 15% */
+    --brand-border: oklch(35.9% 0.144 278.697); /* indigo-900 */
+    --brand-border-strong: oklch(45.7% 0.24 277.023); /* indigo-700 */
   }
 }
 
@@ -190,6 +208,11 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+
+  --color-brand: var(--brand);
+  --color-brand-muted: var(--brand-muted);
+  --color-brand-border: var(--brand-border);
+  --color-brand-border-strong: var(--brand-border-strong);
 }
 
 /* Container settings */

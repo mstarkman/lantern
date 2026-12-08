@@ -1,6 +1,11 @@
 require "test_helper"
 
 class BudgetTest < ActiveSupport::TestCase
+  test "ordered_by_name sorts by name, ignoring case" do
+    budgets(:vacation_fund).update!(name: "allowance")
+    assert_equal %w[allowance Household], Budget.ordered_by_name.pluck(:name)
+  end
+
   test "creates a budget with its first member" do
     budget = Budget.new(name: "Vacation")
     budget.memberships.build(user: users(:member), access_level: :admin)

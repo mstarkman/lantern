@@ -27,6 +27,10 @@ Rails.application.routes.draw do
   # The signed-in dashboard at /dashboard. Requires sign-in (DashboardsController inherits SignedInController).
   resource :dashboard, only: :show
 
+  # A budget's own page, opened from its tile on the dashboard. Only the budget's
+  # members can see it; everyone else gets a 404 (BudgetsController#show).
+  resources :budgets, only: :show
+
   # Your own name (and, later, theme). Nameless users are sent here (SignedInController#require_name).
   resource :settings, only: %i[edit update]
 end
