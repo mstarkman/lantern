@@ -25,7 +25,7 @@
 1. `amount = "12.345"` (more than two decimal places) gives a validation error on `:amount`. It isn't rounded. Test in Task 1.
 2. `amount = "abc"` or `amount = ""` gives a validation error and doesn't raise. Test in Task 1.
 3. `month` set as a mid-month date or the string `"2026-12-15"` is stored as `2026-12-01`. Test in Task 1.
-4. Updating a request after its requester is removed (`requested_by` is `nil`) still saves. The requester check runs only on create. Test in Task 2.
+4. Updating a request after its requester is removed (`requested_by` is `nil`) still saves. Requester presence is checked on create and when the requester changes, and membership on create and when the budget or requester changes, so an unrelated edit still saves. Test in Task 2.
 5. `amount_cents` of `0` or a negative number is invalid. Test in Task 1.
 
 ---
@@ -93,7 +93,7 @@
   - `has_rich_text :description`
   - `normalizes :title, with: ->(t) { t.squish }` and `normalizes :month, with: ->(m) { m.beginning_of_month }`
   - `validates :title, presence: true, length: { maximum: 200 }`, `validates :month, presence: true`, `validates :amount_cents, numericality: { only_integer: true, greater_than: 0 }` plus `presence: true`
-  - `validates :requested_by, presence: true, on: :create` and a private `validate :requester_is_a_member, on: :create`. It adds `"must be a member of the budget"` when `requested_by` and `budget` are set and `budget.memberships.exists?(user: requested_by)` is false. Use `budget.users.include?(requested_by)` instead if it reads more clearly. Either works with a saved budget.
+  - `validates :requested_by, presence: true, if: -> { new_record? || will_save_change_to_requested_by_id? }` and a private `validate :requester_is_a_member, if: -> { new_record? || will_save_change_to_budget_id? || will_save_change_to_requested_by_id? }` (changed in review from `on: :create`, so a request can't be moved to a budget its requester isn't in, or have its requester blanked by hand). It adds `"must be a member of the budget"` when `requested_by` and `budget` are set and `budget.memberships.exists?(user: requested_by)` is false. Use `budget.users.include?(requested_by)` instead if it reads more clearly. Either works with a saved budget.
   - `def amount` returns `amount_cents && BigDecimal(amount_cents) / 100`.
   - `def amount=(value)`: parse with `BigDecimal(value.to_s, exception: false)` (returns `nil` for `"abc"` or `""`). Then:
     - if the result is `nil`, set `@amount_error = "is not a number"` and `self.amount_cents = nil`;
@@ -133,7 +133,7 @@
 - [ ] **Step 4: Update the docs.**
   - Root `CLAUDE.md`, "Project state":
     - Add `BudgetRequest` to the model list.
-    - Add one sentence: a budget has many requests (`budget.requests`), each for one month (`month`, a date always on the 1st), with a title, an Action Text `description`, `amount_cents` (integer cents; `amount`/`amount=` convert dollars, and money is never a float) and a `completed` flag, plus a `requested_by` user who must be a member of the budget when the request is created and is cleared if that user is removed.
+    - Add one sentence: a budget has many requests (`budget.requests`), each for one month (`month`, a date always on the 1st), with a title, an Action Text `description`, `amount_cents` (integer cents; `amount`/`amount=` convert dollars, and money is never a float) and a `completed` flag, plus a `requested_by` user who must be a member of the budget (checked on create and whenever the budget or requester changes) and is cleared if that user is removed.
     - Add that Action Text and Active Storage tables are installed, and that the `lexxy` gem is the planned editor but its JS and CSS aren't set up yet (the first form adds `pin "lexxy"` and its stylesheet).
     - Keep "There are no budget pages yet."
   - `test/CLAUDE.md`, the Budgets bullet: add `budget_requests(:groceries)` (requested by `member`, December 2026, $450, incomplete, with a rich-text description) and `budget_requests(:vacation_deposit)` (requested by `admin`, January 2027, $1,200, completed).

@@ -90,7 +90,8 @@ column.
 - `belongs_to :budget`
 - `belongs_to :requested_by, class_name: "User", optional: true`. It's
   optional only so the request survives when that user is removed. On create,
-  validate that it's present. On create, and whenever the budget or the
+  and whenever the requester changes, validate that it's present (removing a
+  user nulls it in the database, which skips validations). On create, and whenever the budget or the
   requester changes, validate that the requester is a member of the budget.
 - `has_rich_text :description`
 - `normalizes :title` with `squish`. `normalizes :month` with
