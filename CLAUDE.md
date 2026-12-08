@@ -4,12 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). There are no domain models yet. The routes are the `/up` health check, the public landing page at `/` (`LandingController#index`, rendering `app/views/landing/index.rb`, whose example budget is hard-coded sample data), and the home page at `/home` (`HomeController#show`, a placeholder that is public until sign-in exists).
+Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). The models are `User`, `Session` and `Current` (authentication only; there are no budget models yet). The routes are the `/up` health check, the public landing page at `/` (`LandingController#index`, rendering `app/views/landing/index.rb`, whose example budget is hard-coded sample data), sign-in at `/session` and password reset at `/passwords`, and invitations at `/invitations/:token/edit` (set a password from an emailed link, no sign-in needed), the admin-only `/admin/invitations` page (`Admin::BaseController` returns 404 to non-admins), and the home page at `/home` (`HomesController#show`, a singular `resource :home`, a placeholder that requires sign-in).
+
+## Authentication
+
+Every controller requires sign-in (the `Authentication` concern, included in `ApplicationController`) unless it calls `allow_unauthenticated_access`. Controllers for signed-in pages inherit `SignedInController`, which uses the App layout. There is no sign-up, and none should be added: the app is invite-only. Sign-in accepts only active users (`User.active`): invited users must accept their invitation first. `User#admin` is set only from the console (`bin/rails runner`) and must never be permitted in params.
 
 ## Stack
 
 - PostgreSQL 18 via `pg`. Production uses four databases (primary, cache, queue, cable), with their schemas in `db/cache_schema.rb`, `db/queue_schema.rb` and `db/cable_schema.rb`.
 - Solid Cache, Solid Queue and Solid Cable, all database-backed. There is no Redis.
+- Development email goes to Mailpit (started by `bin/dev`, `Procfile.dev`): SMTP on 127.0.0.1:1025, inbox at http://localhost:8025. Tests use the `:test` delivery method.
 - Hotwire (Turbo + Stimulus) through importmap, so there is no Node or JS bundler. Pin JS packages with `bin/importmap pin <pkg>`.
 - Tailwind via `tailwindcss-rails` (sources in `app/assets/tailwind`, output in `app/assets/builds`). Assets are served by Propshaft.
 - UI components come from RubyUI (https://www.rubyui.com), built on Phlex (`phlex-rails`). Build every view and UI element from RubyUI components. See `app/components/CLAUDE.md` before adding or changing a component or Phlex view. The `ruby-ui` MCP server in `.mcp.json` documents each component's API.
@@ -90,6 +95,10 @@ Only ask before proceeding when a wrong guess would be expensive or hard to undo
 
 - `lib/` is the root of the `Lantern` namespace (`config/application.rb`), so don't create a `lib/lantern/` directory. See `lib/CLAUDE.md` for details.
 
+## Routes: RESTful only
+
+Routes use only `resources`/`resource` with the seven standard actions. Never add custom member or collection actions or hand-written `get "x" => ...` paths (the only exceptions are `root` and the generated `/up` health check). List each resource's actions with `only:`; `test/routing/routes_test.rb` fails if a route points at an action its controller doesn't have. An extra action becomes a new nested resource with its own controller. If a route truly can't be expressed that way, don't add it on your own. Ask the user with AskUserQuestion first, and only when absolutely necessary: say which route you need and why no resource fits, and add it only if they agree. See `app/controllers/CLAUDE.md` before changing `config/routes.rb` or adding a controller action.
+
 ## Dependencies: write it yourself first
 
 Default to writing the code yourself with Ruby, Rails, and the gems already in the `Gemfile`. Don't add a gem, JS package (`bin/importmap pin`), or other dependency, and don't recommend one, unless the user asks for it or you've asked and gotten permission first. When you ask, say what the dependency would replace and roughly how much code it saves.
@@ -98,7 +107,7 @@ Default to writing the code yourself with Ruby, Rails, and the gems already in t
 
 ```sh
 bin/setup                 # install gems, db:prepare, then start bin/dev (--skip-server to skip, --reset to reset the db)
-bin/dev                   # foreman with Procfile.dev: rails server (port 3000), tailwindcss:watch, Postgres
+bin/dev                   # foreman with Procfile.dev: rails server (port 3000), tailwindcss:watch, Postgres, and Mailpit (SMTP :1025, inbox http://localhost:8025)
 bin/rails g ruby_ui:component Card Badge   # copy RubyUI components into app/components/ruby_ui
 bin/ci                    # local CI pipeline (config/ci.rb): setup, rubocop, audits, brakeman, tests, seeds; no system tests
 

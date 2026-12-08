@@ -2,7 +2,19 @@
 
 Lantern is a personal budgeting tool for keeping track of our spending and planning our budget.
 
-It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, and CI are in place, but there are no domain features yet. The root page (`LandingController`, `app/views/landing/index.rb`) is a landing page that shows an example budget built from hard-coded sample data. There is no sign-in yet, and `/home` is a public placeholder for the signed-in home page.
+It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, and CI are in place, but there are no domain features yet. The root page (`LandingController`, `app/views/landing/index.rb`) is a landing page that shows an example budget built from hard-coded sample data. Users sign in at `/session` with an email address and password, and can reset a forgotten password by email at `/passwords/new`. In development that email goes only to Mailpit (http://localhost:8025); no real mail is sent until production mail is set up. There is no sign-up. `/home` is a placeholder for the signed-in home page and requires sign-in.
+
+## Accounts and invitations
+
+There is no sign-up: the app is invite-only. To make an existing user an admin (there is no UI for it):
+
+```sh
+bin/rails runner 'User.find_by!(email_address: "you@example.com").update!(admin: true)'
+```
+
+Admins invite people at `/admin/invitations` ("Invite people" in the header). Each invitation emails a link that lasts 7 days; resending replaces the old link, and a link works once. The invitee sets a password from the link and is signed in. Invited users can't sign in until they have accepted. Locally, read the emails in Mailpit (http://localhost:8025). Production email delivery isn't set up yet, so invitations and password-reset emails aren't sent in production.
+
+For development sign-in users and their password, see `db/seeds.rb` (load them with `bin/rails db:seed`).
 
 ## Tech stack
 
@@ -21,6 +33,7 @@ It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, an
 - [mise](https://mise.jdx.dev), which installs the Ruby and Postgres versions pinned in `mise.toml`. Run `mise install` in the repo.
 - Google Chrome, for system tests.
 - libvips, for Active Storage image variants. `bin/setup` checks for it and runs `brew install vips` on macOS if it's missing. On Linux, install it yourself (`sudo apt-get install libvips`).
+- [Mailpit](https://mailpit.axllent.org), which catches the email the app sends in development. `bin/setup` installs it with Homebrew on macOS if it's missing. Elsewhere, see https://mailpit.axllent.org/docs/install/.
 
 ## Getting started
 
@@ -37,6 +50,7 @@ The app runs at http://localhost:3000. Once you've run setup, use `bin/dev` to s
 
 - `web`: the Rails server
 - `css`: Tailwind in watch mode
+- `mail`: Mailpit, which catches every email the app sends in development. Read them at http://localhost:8025.
 - `db`: a local Postgres server whose data lives in `tmp/postgres` (created automatically on first run). It's skipped when the server is already running, for example after `mise run db:start`.
 
 The databases are `lantern_development` and `lantern_test`.
@@ -72,7 +86,70 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every
 
 ## Deployment
 
-A production `Dockerfile` is included (Rails default, served through Thruster). There is no deployment target configured yet. In production the app expects `RAILS_MASTER_KEY` and `LANTERN_DATABASE_PASSWORD`, and four databases: `lantern_production`, plus `_cache`, `_queue` and `_cable`.
+Production will run on a VPS with [Coolify](https://coolify.io). The repo has a production `Dockerfile` (the Rails default, served through Thruster on port 80), and `bin/docker-entrypoint` runs `bin/rails db:prepare` before the server starts. Production uses four PostgreSQL databases: `lantern_production`, plus `_cache`, `_queue` and `_cable`.
+
+### Checklist: getting to production
+
+Work through these in order. Items marked **(Claude)** are code changes; ask Claude Code for each one, and it opens a PR.
+
+**1. Decide**
+
+- [ ] The app's domain (for example `lantern.markstarkman.com`) and a domain for the Coolify dashboard (for example `coolify.markstarkman.com`). Several steps below need them.
+- [ ] An email provider with SMTP (for example Postmark, Resend or Amazon SES). Invitations and password resets depend on it.
+- [ ] Somewhere off the server for backups: S3-compatible storage (for example Backblaze B2, Cloudflare R2 or Amazon S3).
+
+**2. Server and Coolify**
+
+- [ ] Rent a VPS running Ubuntu LTS or Debian. Coolify's minimum is 2 CPU cores, 2 GB RAM and 10 GB of disk (amd64 or arm64). Coolify builds the Docker image on the same server, so more RAM makes builds safer.
+- [ ] Harden SSH: key login only (`PasswordAuthentication no`). Coolify manages its own server over SSH as root with a key, so set `PermitRootLogin prohibit-password`, not `no`. Turn on automatic security updates (`unattended-upgrades` on Ubuntu or Debian).
+- [ ] Use the VPS provider's firewall (for example Hetzner's or DigitalOcean's cloud firewall), not `ufw`. Docker publishes its ports past `ufw`, so a port closed in `ufw` can still be open. Open ports 22, 80, 443, 8000, 6001 and 6002.
+- [ ] As root (`sudo -i`), install Coolify: `curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash`. Open `http://<server-ip>:8000` and create the admin account straight away.
+- [ ] Add DNS A records for both domains, pointing at the server's IP.
+- [ ] In Coolify, give the dashboard its domain. Once it loads over HTTPS, close ports 8000, 6001 and 6002 in the provider's firewall. From another machine, check that `http://<server-ip>:8000` no longer answers.
+- [ ] Connect GitHub as a source (a GitHub App), so Coolify deploys on every push to `main`. That deploy doesn't wait for CI to pass, so merge only green PRs.
+
+**3. Code changes before the first deploy (Claude)**
+
+- [ ] **Database connection.** `config/database.yml` gives production no host and hard-codes the user `lantern`. Read the host, user and password from environment variables, so all four databases point at Coolify's PostgreSQL. The PR names the variables to set in step 4.
+- [ ] **Outgoing email.** In `config/environments/production.rb`, turn on `smtp_settings` from Rails credentials, and replace the mailer link host `example.com` with the app's domain, over `https`.
+- [ ] **Allowed hosts.** Set `config.hosts` to the app's domain, so requests for other hosts are refused. Also exclude `/up` from that check (the commented `host_authorization` line in the same file). Otherwise Coolify's health check, which calls the container directly, gets a 403 and the deploy fails.
+
+**4. Coolify resources**
+
+- [ ] Create a project with a production environment.
+- [ ] Add a PostgreSQL database resource, version 18 to match development. Keep it private (no public port). Note its internal connection details for the app's environment variables. PostgreSQL 18's Docker image keeps its data in a different folder from earlier versions, so check that the data lands in Coolify's volume. In the database container's terminal, run `psql -U <user> -c 'show data_directory'`. The path it prints must sit inside the mount path shown in the resource's storage settings. If it doesn't, the data lives in a throwaway volume and is lost when the container is recreated.
+- [ ] Add the application from the GitHub repo:
+  - build pack **Dockerfile**;
+  - **Ports Exposes** `80`;
+  - the app's domain, with `https://` (Coolify gets the Let's Encrypt certificate);
+  - health check path `/up`.
+- [ ] Set the app's environment variables, as runtime variables only (not available at build time; the Dockerfile doesn't need them):
+  - `RAILS_MASTER_KEY`: the contents of `config/master.key`, which is never committed;
+  - the database variables from step 3;
+  - `SOLID_QUEUE_IN_PUMA=1`, so Puma also runs the Solid Queue worker that sends invitation and reset emails.
+
+  Redeploy after changing a variable, so the running container picks it up.
+- [ ] Add persistent storage mounted at `/rails/storage`, for files the app uploads with Active Storage. Nothing uses uploads yet, but without the volume they would be lost on every deploy. The container runs as user 1000 (`rails`), so the volume must be writable by uid 1000. Database backups don't include this volume.
+- [ ] At the email provider:
+  - verify `markstarkman.com` as a sending domain (mail is sent from `no-reply@markstarkman.com`). Add the SPF and DKIM records it gives you, and a DMARC record of your own. If the domain already has an SPF record, add the provider to it, because a second SPF record breaks SPF for the whole domain;
+  - add its SMTP username and password with `bin/rails credentials:edit`. That changes `config/credentials.yml.enc`, which ships through a PR like any other change.
+
+**5. First deploy**
+
+- [ ] Deploy. `db:prepare` creates and migrates all four databases, so the database user needs permission to create databases.
+- [ ] Check that `https://<app-domain>/up` returns 200.
+- [ ] Create the first admin. Seeds only run in development, so production starts with no users. In Coolify's terminal for the app container, run `bin/rails console`, then:
+
+  ```ruby
+  require "io/console"
+  User.create!(email_address: "me@markstarkman.com", password: IO.console.getpass("Password: "), admin: true)
+  ```
+
+  `getpass` reads the password without echoing it, so it isn't saved in the console's history. It must be at least 12 characters, with an uppercase letter, a lowercase letter, a special character and at least 2 digits. If `IO.console` is `nil` (the terminal has no TTY), create the user with `password: SecureRandom.hex(16) + "aA1!2"` instead, then set your real password through "Forgot password" on the sign-in page.
+- [ ] Once the SMTP credentials PR from step 4 has deployed, sign in, invite another address you own, and confirm the email arrives with a link on the app's domain.
+- [ ] Schedule daily database backups to the S3 storage from step 1. Make sure the schedule includes `lantern_production`, which holds the real data; the cache, queue and cable databases can be rebuilt. A local backup alone doesn't survive losing the server.
+- [ ] Prove the backups work. Download the latest `lantern_production` backup and load it into a scratch database with `pg_restore` (for example in the database container's terminal). Check that `users` has your admin row, then drop the scratch database.
+- [ ] Turn on Coolify's notifications for failed deploys and health checks. Add an outside uptime check on `https://<app-domain>/up`.
 
 ## Working with Claude Code
 

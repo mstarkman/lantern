@@ -9,8 +9,16 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 - `app/components/<name>.rb`: our own reusable components, as `Components::<Name> < Components::Base`.
 - `app/components/layouts/`: the application layout. There is no `application.html.erb`. Put page-wide chrome in a layout, not in page views.
   - `public.rb`: `Components::Layouts::Public`, for pages anyone can see (site header, `<main>`, footer). `ApplicationController` sets it with `layout -> { Components::Layouts::Public }`.
+  - `app.rb`: `Components::Layouts::App`, for signed-in pages (header with the user's email and a Sign out button). `SignedInController` sets it with `layout -> { Components::Layouts::App }`; controllers for signed-in pages inherit `SignedInController`.
   - `base.rb`: `Components::Layouts::Base`, the shared `<html>`/`<head>` and flash messages. Never use it as a layout directly. A layout subclass defines `page(&)` to render the `<body>` contents. A page sets the `<title>` with `content_for(:title, "...")` (include `Phlex::Rails::Helpers::ContentFor` in the view) and adds `<head>` tags with `content_for(:head) { ... }`. Mailers still use the ERB `app/views/layouts/mailer.*.erb`.
 - `app/views/base.rb`: `Views::Base`, the base class for page views. Put page views in `app/views/<controller>/<action>.rb` as `Views::<Controller>::<Action> < Views::Base`, and render them from the controller with `render Views::Landing::Index.new`.
+
+## Forms and password fields
+
+- `Components::RailsForm` (`app/components/rails_form.rb`): use it for every form, never a bare `form` or `RubyUI::Form`. `RailsForm(action: path, method: :patch) { ... }` adds the CSRF token and the hidden `_method` input for PATCH, PUT and DELETE.
+- `Components::PasswordFields` (`app/components/password_fields.rb`): a module. Include it in a view and call `password_fields(user)` inside a form to render the new-password and confirmation fields with the password rules hint and server-side errors.
+
+- Every `FormField` that wraps an `Input` must also render a `FormFieldError` (even an empty one), because the form-field Stimulus controller writes client-side validation messages into it and throws without it.
 
 ## Adding a component
 

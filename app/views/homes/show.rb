@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # The app's home page. There are no budgets yet, so it says what's coming.
-class Views::Home::Show < Views::Base
+class Views::Homes::Show < Views::Base
   include Phlex::Rails::Helpers::ContentFor
 
   def view_template

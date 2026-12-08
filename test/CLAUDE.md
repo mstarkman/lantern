@@ -12,6 +12,12 @@ Always use Minitest. Test classes subclass `ActiveSupport::TestCase`, `ActionDis
   - `Minitest::Mock` and `Object#stub` now live in the separate `minitest-mock` gem, which isn't installed. It was deliberately left out. Only propose it if the `define_singleton_method`/`ensure` pattern starts repeating across many tests, and ask the user before adding it. It's still Minitest, so it doesn't break the Minitest-only rule.
 - **HTTP to outside services:** wrap the call in a class of our own and give tests a fake of that class. Don't stub at the network level.
 
+## Signing in
+
+- Fixtures: `users(:admin)` (me@markstarkman.com) and `users(:member)` (member@markstarkman.com). Both have the password `Foobarbaz!12`. `users(:invitee)` (invitee@example.com) is invited and hasn't accepted (`invitation_sent_at` set); its password is the placeholder `placeholderAa!12`, and it can't sign in. Build its link with `users(:invitee).generate_token_for(:invitation)`.
+- Integration tests: `sign_in_as(user)` and `sign_out` from `test/test_helpers/session_test_helper.rb`.
+- System tests: `sign_in_through_form(email)` (password defaults to `Foobarbaz!12`), defined in `test/application_system_test_case.rb`.
+
 ## General
 
 - All fixtures in `test/fixtures/*.yml` load for every test (`fixtures :all` in `test/test_helper.rb`).
@@ -19,6 +25,7 @@ Always use Minitest. Test classes subclass `ActiveSupport::TestCase`, `ActionDis
 - Every test needs local Postgres running (see "Local database" in the root `CLAUDE.md`).
 - System tests go in `test/system/`, subclass `ApplicationSystemTestCase`, and run under Selenium with headless Chrome at 1400x1400. `bin/rails test` skips them, so run `bin/rails test:system` separately. Screenshots from failures are saved to `tmp/screenshots/`.
 - `test/application_system_test_case.rb` patches Capybara's Chrome reset (`ClearAppOriginOnReset`) because Capybara 3.40 sends a `*` origin that Chrome 158+ rejects. `test/system/browser_reset_test.rb` covers it. Remove both once a Capybara release fixes the reset.
+- Tests about routes go in `test/routing/` (e.g. `routes_test.rb`, which checks that every app route points at an action its controller has).
 - Tests for app-wide settings in `config/application.rb` go in `test/config/` (e.g. `image_processing_test.rb`).
 - Tests for initializers go in `test/initializers/` (e.g. `generators_test.rb`). Tests for `lib/` code mirror its path: `lib/bank_import/csv_reader.rb` → `test/lib/bank_import/csv_reader_test.rb`, with class `Lantern::BankImport::CsvReaderTest`.
 - Name test files after their subject (`app/models/foo.rb` → `test/models/foo_test.rb`).

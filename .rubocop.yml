@@ -6,3 +6,24 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 # # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
 # Layout/SpaceInsideArrayLiteralBrackets:
 #   Enabled: false
+
+# Methods after `private` or `protected` line up with the public methods, and
+# the access modifier has a blank line before and after it:
+#
+#   private
+#
+#   def set_user_by_token
+#
+# (rubocop-rails-omakase leaves these cops off, which lets the Rails
+# "indented_internal_methods" style creep in.)
+Layout/IndentationConsistency:
+  Enabled: true
+  EnforcedStyle: normal
+
+Layout/AccessModifierIndentation:
+  Enabled: true
+  EnforcedStyle: indent
+
+Layout/EmptyLinesAroundAccessModifier:
+  Enabled: true
+  EnforcedStyle: around
