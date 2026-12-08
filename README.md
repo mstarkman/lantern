@@ -21,6 +21,7 @@ It is a Rails 8.1 application at an early stage: the Rails skeleton, tooling, an
 - [mise](https://mise.jdx.dev), which installs the Ruby and Postgres versions pinned in `mise.toml`. Run `mise install` in the repo.
 - Google Chrome, for system tests.
 - libvips, for Active Storage image variants. `bin/setup` checks for it and runs `brew install vips` on macOS if it's missing. On Linux, install it yourself (`sudo apt-get install libvips`).
+- [Mailpit](https://mailpit.axllent.org), which catches the email the app sends in development. `bin/setup` installs it with Homebrew on macOS if it's missing. Elsewhere, see https://mailpit.axllent.org/docs/install/.
 
 ## Getting started
 
@@ -37,6 +38,7 @@ The app runs at http://localhost:3000. Once you've run setup, use `bin/dev` to s
 
 - `web`: the Rails server
 - `css`: Tailwind in watch mode
+- `mail`: Mailpit, which catches every email the app sends in development. Read them at http://localhost:8025.
 - `db`: a local Postgres server whose data lives in `tmp/postgres` (created automatically on first run). It's skipped when the server is already running, for example after `mise run db:start`.
 
 The databases are `lantern_development` and `lantern_test`.
