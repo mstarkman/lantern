@@ -1,0 +1,9 @@
+household_admin:
+  budget: household
+  user: admin
+  access_level: admin
+
+household_member:
+  budget: household
+  user: member
+  access_level: normal
