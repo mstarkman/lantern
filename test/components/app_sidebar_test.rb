@@ -68,4 +68,20 @@ class AppSidebarTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select "#{DESKTOP} [data-sidebar=footer] span", "Morgan Member"
   end
+
+  test "the header shows the logo and wordmark, linking to the dashboard" do
+    sign_in_as users(:member)
+    get dashboard_path
+
+    assert_select "#{DESKTOP} [data-sidebar=header] a[href='#{dashboard_path}']", /Lantern/ do
+      assert_select "svg[aria-hidden=true]"
+    end
+  end
+
+  test "the mobile top bar shows the logo beside the trigger" do
+    sign_in_as users(:member)
+    get dashboard_path
+
+    assert_select "div.md\\:hidden a[href='#{dashboard_path}'] svg[role=img][aria-label=Lantern]"
+  end
 end

@@ -8,6 +8,8 @@ class LayoutsTest < ActionDispatch::IntegrationTest
     assert_select "head link[rel=stylesheet][data-turbo-track=reload]"
     assert_select "head script[type=importmap]"
     assert_select "body > header a[href='/']", /Lantern/
+    assert_select "body > header a[href='/'] svg[aria-hidden=true]"
+    assert_select "head link[rel=icon][href='/icon.svg'][type='image/svg+xml']"
     assert_select "body > header nav a[href='/#how-it-works']", "How it works"
     assert_select "body > header nav a[href='#{new_session_path}']", "Sign in"
     assert_select "body > main h1"

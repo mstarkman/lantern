@@ -13,7 +13,7 @@ class Components::AppSidebar < Components::Base
   def view_template
     Sidebar(collapsible: :offcanvas) do
       SidebarHeader do
-        a(href: dashboard_path, class: "px-2 py-1 text-xl font-semibold tracking-tight") { "Lantern" }
+        a(href: dashboard_path, class: "px-2 py-1") { render Components::Logo.new(wordmark: true) }
       end
       SidebarContent do
         SidebarGroup do
