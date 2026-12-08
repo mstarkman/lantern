@@ -81,15 +81,56 @@ class UserTest < ActiveSupport::TestCase
   test "accepting sets the password and is single-use" do
     invitee = users(:invitee)
     token = invitee.generate_token_for(:invitation)
-    assert invitee.accept_invitation(password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12")
+    assert invitee.accept_invitation(first_name: "Ivy", last_name: "Invitee",
+                                     password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12")
     assert_not invitee.reload.invited?
     assert_nil User.find_by_token_for(:invitation, token)
   end
 
   test "accepting with a blank password fails and stays invited" do
     invitee = users(:invitee)
-    assert_not invitee.accept_invitation(password: "", password_confirmation: "")
+    assert_not invitee.accept_invitation(first_name: "Ivy", last_name: "Invitee", password: "", password_confirmation: "")
     assert invitee.reload.invited?
+  end
+
+  test "accept_invitation needs names" do
+    invitee = users(:invitee)
+    assert_not invitee.accept_invitation(first_name: "", last_name: "X",
+                                         password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12")
+    assert invitee.reload.invited?
+
+    assert invitee.accept_invitation(first_name: "Ivy", last_name: "X",
+                                     password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12")
+    assert_equal "Ivy X", invitee.reload.full_name
+  end
+
+  test "names are squished" do
+    user = User.new(first_name: "  Ada  ", last_name: " Love  lace ")
+    assert_equal "Ada", user.first_name
+    assert_equal "Love lace", user.last_name
+  end
+
+  test "profile context requires both names" do
+    user = users(:member)
+    user.first_name = "   "
+    assert_not user.valid?(:profile)
+    assert_includes user.errors[:first_name], "can't be blank"
+    assert user.valid?
+  end
+
+  test "full_name and initials" do
+    assert_equal "Mark Starkman", users(:admin).full_name
+    assert_equal "MS", users(:admin).initials
+  end
+
+  test "full_name and initials fall back to the email" do
+    assert_equal "invitee@example.com", users(:invitee).full_name
+    assert_equal "I", users(:invitee).initials
+  end
+
+  test "name_missing? when either name is blank" do
+    assert users(:invitee).name_missing?
+    assert_not users(:member).name_missing?
   end
 
   test "active and invited scopes" do

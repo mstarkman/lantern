@@ -2,11 +2,15 @@
 
 admin:
   email_address: me@markstarkman.com
+  first_name: Mark
+  last_name: Starkman
   password_digest: <%= password_digest %>
   admin: true
 
 member:
   email_address: member@markstarkman.com
+  first_name: Morgan
+  last_name: Member
   password_digest: <%= password_digest %>
 
 invitee:
