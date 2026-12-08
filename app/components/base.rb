@@ -2,6 +2,8 @@
 
 class Components::Base < Phlex::HTML
   include RubyUI
+  # Lucide::House(class: "size-4") etc. (phlex-icons; see app/components/CLAUDE.md)
+  include PhlexIcons
   # Include any helpers you want to be available across all components
   include Phlex::Rails::Helpers::Routes
 

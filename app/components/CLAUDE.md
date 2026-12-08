@@ -27,6 +27,11 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 2. Run `bin/rails g ruby_ui:component <Name> [<Name> ...]` (e.g. `bin/rails g ruby_ui:component Card Badge`). Commit everything it generates, including any Stimulus controllers it adds under `app/javascript/controllers/ruby_ui/` and pins in `config/importmap.rb`.
 3. Run `bin/rubocop -a` afterwards: generated files may need autocorrecting.
 
+## Icons
+
+- Icons come from the `phlex-icons` gem, with Lucide as the default pack (`config/initializers/phlex_icons.rb`). `Components::Base` includes `PhlexIcons`, so any component or view can call `Lucide::House(class: "size-4")`. Browse names at https://lucide.dev/icons: the class is the icon name in CamelCase (`layout-dashboard` → `Lucide::LayoutDashboard`).
+- Use Lucide for our own icons. Leave the inline SVGs inside generated RubyUI components (e.g. `SidebarTrigger`) as generated.
+
 ## Styling
 
 - Theme colors are CSS variables in `app/assets/tailwind/application.css` (`--primary`, `--muted`, etc., with `.dark` overrides). Use the semantic classes (`bg-primary`, `text-muted-foreground`) rather than raw Tailwind colors, so the theme stays consistent.

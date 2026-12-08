@@ -18,6 +18,7 @@ Every controller requires sign-in (the `Authentication` concern, included in `Ap
 - Hotwire (Turbo + Stimulus) through importmap, so there is no Node or JS bundler. Pin JS packages with `bin/importmap pin <pkg>`.
 - Tailwind via `tailwindcss-rails` (sources in `app/assets/tailwind`, output in `app/assets/builds`). Assets are served by Propshaft.
 - UI components come from RubyUI (https://www.rubyui.com), built on Phlex (`phlex-rails`). Build every view and UI element from RubyUI components. See `app/components/CLAUDE.md` before adding or changing a component or Phlex view. The `ruby-ui` MCP server in `.mcp.json` documents each component's API.
+- Icons: `phlex-icons`, Lucide pack by default (`Lucide::House(class: "size-4")`; see `app/components/CLAUDE.md`).
 - Images: Active Storage variants use libvips only (`image_processing` + `ruby-vips`, `config.active_storage.variant_processor = :vips`). Don't add `mini_magick`. libvips comes from the `Dockerfile` (production), `.github/workflows/ci.yml` (CI: `ruby-vips` loads libvips at boot, so every job that boots Rails must install it; `scan_js`, `test` and `system-test` do), and `bin/setup` (local: it checks that libvips loads and runs `brew install vips` on macOS if not). `test/config/image_processing_test.rb` fails if any of these is missing.
 - Tests are always written with Minitest (Rails' default test framework) and fixtures, never RSpec or any other framework. See `test/CLAUDE.md` for test conventions.
 
