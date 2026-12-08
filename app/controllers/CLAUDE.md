@@ -16,7 +16,7 @@ When you need an action that isn't one of the seven, it's a new resource with it
 ```ruby
 # Resending an invitation: POST /admin/invitations/:invitation_id/resend
 namespace :admin do
-  resources :invitations, only: %i[index create] do
+  resources :invitations, only: :create do
     resource :resend, only: :create, module: :invitations
   end
 end

@@ -1,35 +1,28 @@
 require "test_helper"
 
 class Admin::InvitationsControllerTest < ActionDispatch::IntegrationTest
-  test "signed-out visitors are sent to sign in" do
-    get admin_invitations_path
+  test "the old invitations page is gone" do
+    sign_in_as users(:admin)
+    get "/admin/invitations"
+    assert_response :not_found
+  end
+
+  test "signed-out visitors can't invite" do
+    assert_no_difference("User.count") { post admin_invitations_path, params: { email_address: "x@example.com" } }
     assert_redirected_to new_session_path
   end
 
   test "non-admins get 404 and nothing is created" do
     sign_in_as users(:member)
-    get admin_invitations_path
-    assert_response :not_found
     assert_no_difference("User.count") { post admin_invitations_path, params: { email_address: "x@example.com" } }
     assert_response :not_found
     assert_enqueued_emails 0
   end
 
-  test "admins see every user with their status" do
-    sign_in_as users(:admin)
-    get admin_invitations_path
-    assert_response :success
-    assert_select "head title", "Invite people · Lantern"
-    assert_select "td", "invitee@example.com"
-    assert_select "td", "Invited"
-    assert_select "form[action='#{admin_invitation_resend_path(users(:invitee))}']"
-    assert_select "form[action='#{admin_invitation_resend_path(users(:member))}']", 0
-  end
-
   test "inviting a new address sends the email" do
     sign_in_as users(:admin)
     assert_difference("User.count") { post admin_invitations_path, params: { email_address: "new@example.com" } }
-    assert_redirected_to admin_invitations_path
+    assert_redirected_to admin_users_path
     assert_enqueued_emails 1
     follow_redirect!
     assert_select "[data-flash=notice]", "Invitation sent to new@example.com"
@@ -39,12 +32,7 @@ class Admin::InvitationsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:admin)
     post admin_invitations_path, params: { email_address: "member@markstarkman.com" }
     assert_response :unprocessable_content
+    assert_select "head title", "Manage users · Lantern"
     assert_select "[data-ruby-ui--form-field-target=error]", /already has an account/
-  end
-
-  test "signing in returns to the admin page that asked for it" do
-    get admin_invitations_path
-    post session_path, params: { email_address: "me@markstarkman.com", password: "Foobarbaz!12" }
-    assert_redirected_to admin_invitations_url
   end
 end

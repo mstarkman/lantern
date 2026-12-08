@@ -3,8 +3,11 @@ Rails.application.routes.draw do
   resources :passwords, param: :token, only: %i[new create edit update]
   resources :invitations, param: :token, only: %i[edit update]
 
+  # Admin-only (Admin::BaseController returns 404 to everyone else). Manage users
+  # at /admin/users; the invite form on that page posts to admin_invitations_path.
   namespace :admin do
-    resources :invitations, only: %i[index create] do
+    resources :users, only: %i[index edit update destroy]
+    resources :invitations, only: :create do
       resource :resend, only: :create, module: :invitations
     end
   end
