@@ -1,6 +1,9 @@
 require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+  include ActionMailer::TestHelper
+
   VALID = "Foobarbaz!12"
 
   def user_with(password)
@@ -63,5 +66,93 @@ class UserTest < ActiveSupport::TestCase
     user = users(:member)
     assert user.change_password(password: "Newpassword!34", password_confirmation: "Newpassword!34")
     assert user.reload.authenticate("Newpassword!34")
+  end
+
+  test "admin defaults to false" do
+    assert_not User.new.admin?
+  end
+
+  test "invitation token expires after 7 days" do
+    token = users(:invitee).generate_token_for(:invitation)
+    travel 7.days + 1.minute
+    assert_nil User.find_by_token_for(:invitation, token)
+  end
+
+  test "accepting sets the password and is single-use" do
+    invitee = users(:invitee)
+    token = invitee.generate_token_for(:invitation)
+    assert invitee.accept_invitation(password: "Foobarbaz!12", password_confirmation: "Foobarbaz!12")
+    assert_not invitee.reload.invited?
+    assert_nil User.find_by_token_for(:invitation, token)
+  end
+
+  test "accepting with a blank password fails and stays invited" do
+    invitee = users(:invitee)
+    assert_not invitee.accept_invitation(password: "", password_confirmation: "")
+    assert invitee.reload.invited?
+  end
+
+  test "active and invited scopes" do
+    assert_includes User.invited, users(:invitee)
+    assert_includes User.active, users(:member)
+    assert_not_includes User.active, users(:invitee)
+  end
+
+  test "invite creates an invited user and sends the email" do
+    user = nil
+    assert_enqueued_emails(1) { user = User.invite(" New@Example.com ") }
+    assert user.persisted?
+    assert_equal "new@example.com", user.email_address
+    assert user.invited?
+    assert_not user.admin?
+  end
+
+  test "invite reports a concurrent duplicate instead of raising" do
+    original_new = User.method(:new)
+    calls = 0
+    User.define_singleton_method(:new) do |*args, **kwargs|
+      calls += 1
+      user = original_new.call(*args, **kwargs)
+      if calls == 1
+        user.define_singleton_method(:send_invitation!) { raise ActiveRecord::RecordNotUnique, "duplicate key" }
+      end
+      user
+    end
+
+    user = User.invite("racer@example.com")
+    assert_includes user.errors[:email_address], "already has an account"
+    assert_not user.persisted?
+  ensure
+    User.singleton_class.send(:remove_method, :new)
+  end
+
+  test "inviting an invited address resends instead of duplicating" do
+    assert_no_difference("User.count") { User.invite("INVITEE@example.com ") }
+    assert_enqueued_emails 1
+  end
+
+  test "inviting an active user returns an error and sends nothing" do
+    user = User.invite("member@markstarkman.com")
+    assert_includes user.errors.full_messages, "Email address already has an account"
+    assert_enqueued_emails 0
+  end
+
+  test "inviting an invalid address returns validation errors" do
+    assert_not_empty User.invite("nope").errors[:email_address]
+  end
+
+  test "invitation token stops working after a resend, even in the same second" do
+    invitee = users(:invitee)
+    start = Time.zone.parse("2026-12-06 12:00:00")
+    token = nil
+    travel_to(start) do
+      invitee.send_invitation!
+      token = invitee.generate_token_for(:invitation)
+    end
+    # Half a second later: same second, so a token built from invitation_sent_at.to_i would still match.
+    travel_to(start + 0.5.seconds, with_usec: true) do
+      invitee.send_invitation!
+      assert_nil User.find_by_token_for(:invitation, token)
+    end
   end
 end

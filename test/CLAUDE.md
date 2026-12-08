@@ -14,7 +14,7 @@ Always use Minitest. Test classes subclass `ActiveSupport::TestCase`, `ActionDis
 
 ## Signing in
 
-- Fixtures: `users(:admin)` (me@markstarkman.com) and `users(:member)` (member@markstarkman.com). Both have the password `Foobarbaz!12`.
+- Fixtures: `users(:admin)` (me@markstarkman.com) and `users(:member)` (member@markstarkman.com). Both have the password `Foobarbaz!12`. `users(:invitee)` (invitee@example.com) is invited and hasn't accepted (`invitation_sent_at` set); its password is the placeholder `placeholderAa!12`, and it can't sign in. Build its link with `users(:invitee).generate_token_for(:invitation)`.
 - Integration tests: `sign_in_as(user)` and `sign_out` from `test/test_helpers/session_test_helper.rb`.
 - System tests: `sign_in_through_form(email)` (password defaults to `Foobarbaz!12`), defined in `test/application_system_test_case.rb`.
 

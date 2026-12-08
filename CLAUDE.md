@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). The models are `User`, `Session` and `Current` (authentication only; there are no budget models yet). The routes are the `/up` health check, the public landing page at `/` (`LandingController#index`, rendering `app/views/landing/index.rb`, whose example budget is hard-coded sample data), sign-in at `/session` and password reset at `/passwords`, and the home page at `/home` (`HomeController#show`, a placeholder that requires sign-in).
+Lantern is a personal budgeting tool for tracking spending and planning a budget. It is a freshly generated Rails 8.1 app (Ruby 4.0.10). The models are `User`, `Session` and `Current` (authentication only; there are no budget models yet). The routes are the `/up` health check, the public landing page at `/` (`LandingController#index`, rendering `app/views/landing/index.rb`, whose example budget is hard-coded sample data), sign-in at `/session` and password reset at `/passwords`, and invitations at `/invitations/:token/edit` (set a password from an emailed link, no sign-in needed), the admin-only `/admin/invitations` page (`Admin::BaseController` returns 404 to non-admins), and the home page at `/home` (`HomeController#show`, a placeholder that requires sign-in).
 
 ## Authentication
 
-Every controller requires sign-in (the `Authentication` concern, included in `ApplicationController`) unless it calls `allow_unauthenticated_access`. Controllers for signed-in pages inherit `SignedInController`, which uses the App layout. There is no sign-up, and none should be added: the app is invite-only.
+Every controller requires sign-in (the `Authentication` concern, included in `ApplicationController`) unless it calls `allow_unauthenticated_access`. Controllers for signed-in pages inherit `SignedInController`, which uses the App layout. There is no sign-up, and none should be added: the app is invite-only. Sign-in accepts only active users (`User.active`): invited users must accept their invitation first. `User#admin` is set only from the console (`bin/rails runner`) and must never be permitted in params.
 
 ## Stack
 
@@ -70,6 +70,10 @@ Only ask before proceeding when a wrong guess would be expensive or hard to undo
   ```
 
 - `lib/` is the root of the `Lantern` namespace (`config/application.rb`), so don't create a `lib/lantern/` directory. See `lib/CLAUDE.md` for details.
+
+## Routes: RESTful only
+
+Routes use only `resources`/`resource` with the seven standard actions. Never add custom member or collection actions or hand-written `get "x" => ...` paths. An extra action becomes a new nested resource with its own controller. See `app/controllers/CLAUDE.md` before changing `config/routes.rb` or adding a controller action.
 
 ## Dependencies: write it yourself first
 

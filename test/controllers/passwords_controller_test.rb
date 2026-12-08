@@ -29,6 +29,15 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_notice "reset instructions sent"
   end
 
+  test "invited users get no reset email" do
+    post passwords_path, params: { email_address: "invitee@example.com" }
+    assert_enqueued_emails 0
+    assert_redirected_to new_session_path
+
+    follow_redirect!
+    assert_notice "reset instructions sent"
+  end
+
   test "edit" do
     get edit_password_path(@user.password_reset_token)
     assert_response :success

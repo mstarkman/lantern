@@ -29,6 +29,13 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-flash=alert]", /Try another email address or password/
   end
 
+  test "invited users can't sign in" do
+    post session_path, params: { email_address: "invitee@example.com", password: "placeholderAa!12" }
+    assert_redirected_to new_session_path
+    follow_redirect!
+    assert_select "[data-flash=alert]", /Try another email address or password/
+  end
+
   test "signed-in users skip the sign-in page" do
     sign_in_as users(:member)
     get new_session_path
