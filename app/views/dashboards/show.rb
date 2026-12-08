@@ -7,7 +7,7 @@ class Views::Dashboards::Show < Views::Base
   def view_template
     content_for(:title, "Dashboard · Lantern")
 
-    div(class: "mx-auto max-w-6xl space-y-8 px-6 py-10") do
+    div(class: "mx-auto w-full max-w-6xl space-y-8 px-6 py-10") do
       h1(class: "text-3xl font-bold tracking-tight") { "Dashboard" }
 
       Card(class: "max-w-xl") do

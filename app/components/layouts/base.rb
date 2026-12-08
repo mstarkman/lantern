@@ -35,7 +35,7 @@ class Components::Layouts::Base < Components::Base
   def flash_messages
     return if flash.empty?
 
-    div(class: "mx-auto max-w-6xl space-y-2 px-6") do
+    div(class: "mx-auto w-full max-w-6xl space-y-2 px-6") do
       flash.each do |type, message|
         Alert(variant: (type.to_s == "alert" ? :destructive : nil), data: { flash: type }) do
           AlertDescription { message }
