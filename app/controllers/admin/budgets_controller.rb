@@ -13,7 +13,7 @@ class Admin::BudgetsController < Admin::BaseController
   # member." (building one with a nil user would only say "Memberships is
   # invalid").
   def create
-    budget = Budget.new(name: params[:name])
+    budget = Budget.new(name: budget_params[:name])
     user = User.find_by(id: params[:user_id])
     budget.memberships.build(user:, access_level: :admin) if user
 
@@ -29,7 +29,7 @@ class Admin::BudgetsController < Admin::BaseController
   end
 
   def update
-    if @budget.update(name: params[:name])
+    if @budget.update(name: budget_params[:name])
       redirect_to edit_admin_budget_path(@budget), success: "Saved #{@budget.name}"
     else
       render_edit(status: :unprocessable_content)
@@ -40,6 +40,10 @@ class Admin::BudgetsController < Admin::BaseController
 
   def set_budget
     @budget = Budget.find(params[:id])
+  end
+
+  def budget_params
+    params.permit(:name)
   end
 
   # Each budget with members_count and admins_count, in one query.

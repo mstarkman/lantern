@@ -135,6 +135,14 @@ class Admin::BudgetsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#flash-success", "Saved Home"
   end
 
+  test "a name that isn't a string is treated as blank" do
+    sign_in_as users(:admin)
+    patch admin_budget_path(budgets(:household)), params: { name: { x: "y" } }
+
+    assert_response :unprocessable_content
+    assert_equal "Household", budgets(:household).reload.name
+  end
+
   test "a blank rename keeps the saved name in the title" do
     sign_in_as users(:admin)
     patch admin_budget_path(budgets(:household)), params: { name: "" }

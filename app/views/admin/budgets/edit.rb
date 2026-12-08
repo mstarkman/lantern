@@ -25,6 +25,16 @@ class Views::Admin::Budgets::Edit < Views::Base
 
   private
 
+  def admin_count
+    @admin_count ||= memberships.count(&:admin?)
+  end
+
+  # Same rule as BudgetMembership#last_admin?, from the loaded memberships
+  # instead of a query per row.
+  def last_admin?(membership)
+    membership.admin? && admin_count == 1
+  end
+
   def memberships
     # Ordered like Manage users: by last name, then first name, nameless last.
     @memberships ||= @budget.memberships.includes(:user).joins(:user).merge(User.for_admin_list).to_a
@@ -51,10 +61,10 @@ class Views::Admin::Budgets::Edit < Views::Base
     Card do
       CardHeader do
         CardTitle { "Members" }
-        CardDescription { "Admins of this budget can manage it. A budget always keeps at least one admin." }
+        CardDescription { "Admins of this budget can manage it. Its last admin can't be made a member or removed." }
       end
       CardContent(class: "space-y-4") do
-        if memberships.none?(&:admin?)
+        if admin_count.zero?
           Alert(variant: :warning, role: "alert") do
             AlertDescription { "This budget has no admin. Make someone an admin." }
           end
@@ -108,10 +118,10 @@ class Views::Admin::Budgets::Edit < Views::Base
     div(class: "flex flex-col items-end gap-2 sm:flex-row sm:justify-end") do
       if membership.normal?
         access_level_button(membership, "admin", "Make admin")
-      elsif !membership.last_admin?
+      elsif !last_admin?(membership)
         access_level_button(membership, "normal", "Make member")
       end
-      remove_dialog(membership) unless membership.last_admin?
+      remove_dialog(membership) unless last_admin?(membership)
     end
   end
 
