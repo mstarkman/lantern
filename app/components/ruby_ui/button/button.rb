@@ -45,8 +45,12 @@ module RubyUI
       [
         BASE_CLASSES,
         size_classes,
-        "bg-primary text-primary-foreground shadow",
-        "hover:bg-primary/90"
+        # Lantern change: the indigo brand fill (--brand-solid in
+        # application.css) instead of --primary, and a 2px --brand focus ring
+        # with a gap, so it stands out from the indigo fill in both modes.
+        "bg-brand-solid text-brand-solid-foreground shadow",
+        "hover:bg-brand-solid-hover",
+        "focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       ]
     end
 
