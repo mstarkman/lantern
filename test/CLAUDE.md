@@ -23,7 +23,6 @@ Always use Minitest. Test classes subclass `ActiveSupport::TestCase`, `ActionDis
 
 - All fixtures in `test/fixtures/*.yml` load for every test (`fixtures :all` in `test/test_helper.rb`).
 - Tests run in parallel (`parallelize(workers: :number_of_processors)`), so they must not depend on order or on shared state outside the database.
-- Every test needs local Postgres running (see "Local database" in the root `CLAUDE.md`).
 - System tests go in `test/system/`, subclass `ApplicationSystemTestCase`, and run under Selenium with headless Chrome at 1400x1400. `bin/rails test` skips them, so run `bin/rails test:system` separately. Screenshots from failures are saved to `tmp/screenshots/`.
 - `test/application_system_test_case.rb` patches Capybara's Chrome reset (`ClearAppOriginOnReset`) because Capybara 3.40 sends a `*` origin that Chrome 158+ rejects. `test/system/browser_reset_test.rb` covers it. Remove both once a Capybara release fixes the reset.
 - Tests about routes go in `test/routing/` (e.g. `routes_test.rb`, which checks that every app route points at an action its controller has).

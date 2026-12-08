@@ -12,7 +12,7 @@ Every controller requires sign-in (the `Authentication` concern, included in `Ap
 
 ## Stack
 
-- PostgreSQL 18 via `pg`. Production uses four databases (primary, cache, queue, cable), with their schemas in `db/cache_schema.rb`, `db/queue_schema.rb` and `db/cable_schema.rb`.
+- SQLite via `sqlite3`, in every environment. The database files live in `storage/` (git ignores them). Production uses four databases (primary, cache, queue, cable), `storage/production*.sqlite3`, with their schemas in `db/cache_schema.rb`, `db/queue_schema.rb` and `db/cable_schema.rb`. Production runs as one container with a persistent volume at `/rails/storage` (see "Deployment" in `README.md`). SQLite sorts NULLs first in ascending order: when the order of NULLs matters, say so with Arel (`arel_table[:col].asc.nulls_last`).
 - Solid Cache, Solid Queue and Solid Cable, all database-backed. There is no Redis.
 - Development email goes to Mailpit (started by `bin/dev`, `Procfile.dev`): SMTP on 127.0.0.1:1025, inbox at http://localhost:8025. Tests use the `:test` delivery method.
 - Hotwire (Turbo + Stimulus) through importmap, so there is no Node or JS bundler. Pin JS packages with `bin/importmap pin <pkg>`.
@@ -122,7 +122,7 @@ Default to writing the code yourself with Ruby, Rails, and the gems already in t
 
 ```sh
 bin/setup                 # install gems, db:prepare, then start bin/dev (--skip-server to skip, --reset to reset the db)
-bin/dev                   # foreman with Procfile.dev: rails server (port 3000), tailwindcss:watch, Postgres, and Mailpit (SMTP :1025, inbox http://localhost:8025)
+bin/dev                   # foreman with Procfile.dev: rails server (port 3000), tailwindcss:watch, and Mailpit (SMTP :1025, inbox http://localhost:8025)
 bin/rails g ruby_ui:component Card Badge   # copy RubyUI components into app/components/ruby_ui
 bin/ci                    # local CI pipeline (config/ci.rb): setup, rubocop, audits, brakeman, tests, seeds; no system tests
 
@@ -139,7 +139,7 @@ bin/importmap audit       # JS dependency audit
 
 ## Local database
 
-Ruby and Postgres are managed by mise (`mise.toml`), which sets `PGDATA` to `tmp/postgres` and loads `.env` if it exists (gitignored, for local settings). Postgres runs from `tmp/postgres` with trust auth for `$USER`, and the databases are `lantern_development` and `lantern_test`. Start it with `bin/dev`, or on its own with `mise run db:start` (stop it with `mise run db:stop`). Every test and `bin/rails db:*` command needs it running. Check with `pgrep -fl "postgres -D"`. Never run `initdb` by hand: `bin/dev` does it on first run.
+Ruby is managed by mise (`mise.toml`), which also loads `.env` if it exists (gitignored, for local settings). The databases are SQLite files, `storage/development.sqlite3` and `storage/test.sqlite3`, so there is no database server to start. Reset the development database with `bin/setup --reset --skip-server`.
 
 ## Before you call work done or commit
 

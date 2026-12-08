@@ -1,9 +1,8 @@
 #!/usr/bin/env sh
 # Starts the app for development with foreman (Procfile.dev): the Rails
-# server, Tailwind in watch mode, the local Postgres server in
-# tmp/postgres, and Mailpit (SMTP on 127.0.0.1:1025, inbox at
-# http://localhost:8025). If Postgres is already running (e.g. from `mise run db:start`),
-# bin/dev uses it instead of starting its own.
+# server, Tailwind in watch mode, and Mailpit (SMTP on 127.0.0.1:1025,
+# inbox at http://localhost:8025). The database is SQLite, in storage/,
+# so there is no database server to start.
 set -e
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -14,12 +13,6 @@ if ! gem list foreman -i --silent; then
   gem install foreman
 fi
 
-# Initialize the local Postgres cluster on first run
-if [ ! -d tmp/postgres ]; then
-  echo "Initializing Postgres data directory in tmp/postgres..."
-  initdb -D tmp/postgres -U "$USER" --auth=trust >/dev/null
-fi
-
 # Default to port 3000 if not specified
 export PORT="${PORT:-3000}"
 
@@ -28,9 +21,4 @@ export PORT="${PORT:-3000}"
 export RUBY_DEBUG_OPEN="true"
 export RUBY_DEBUG_LAZY="true"
 
-if pg_ctl -D tmp/postgres status >/dev/null 2>&1; then
-  echo "Using the Postgres server that is already running."
-  exec foreman start -f Procfile.dev -m "all=1,db=0" "$@"
-else
-  exec foreman start -f Procfile.dev "$@"
-fi
+exec foreman start -f Procfile.dev "$@"
