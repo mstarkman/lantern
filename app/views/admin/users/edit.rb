@@ -14,9 +14,7 @@ class Views::Admin::Users::Edit < Views::Base
   def view_template
     content_for(:title, "Edit user · Lantern")
 
-    div(class: "mx-auto w-full max-w-2xl space-y-8 px-6 py-10") do
-      h1(class: "text-3xl font-bold tracking-tight") { "Edit user" }
-
+    render Components::Page.new(title: "Edit user", width: :form) do
       Card do
         CardHeader do
           CardTitle { @user.email_address_was || @user.email_address }

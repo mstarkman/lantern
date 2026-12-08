@@ -13,9 +13,7 @@ class Views::Settings::Edit < Views::Base
   def view_template
     content_for(:title, "Settings · Lantern")
 
-    div(class: "mx-auto w-full max-w-2xl space-y-8 px-6 py-10") do
-      h1(class: "text-3xl font-bold tracking-tight") { "Settings" }
-
+    render Components::Page.new(title: "Settings", width: :form) do
       Card do
         CardHeader do
           CardTitle { "Your profile" }
