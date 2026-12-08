@@ -1,0 +1,4 @@
+groceries_description:
+  record: groceries (BudgetRequest)
+  name: description
+  body: <div>Weekly shop for the month.</div>

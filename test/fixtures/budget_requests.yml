@@ -1,0 +1,15 @@
+groceries:
+  budget: household
+  requested_by: member
+  month: 2026-12-01
+  title: Groceries
+  amount_cents: 45000
+  completed: false
+
+vacation_deposit:
+  budget: household
+  requested_by: admin
+  month: 2027-01-01
+  title: Vacation deposit
+  amount_cents: 120000
+  completed: true

@@ -3,6 +3,7 @@
 class Budget < ApplicationRecord
   has_many :memberships, class_name: "BudgetMembership", inverse_of: :budget, dependent: :destroy
   has_many :users, through: :memberships
+  has_many :requests, class_name: "BudgetRequest", inverse_of: :budget, dependent: :destroy
 
   normalizes :name, with: ->(name) { name.squish }
 

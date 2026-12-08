@@ -227,4 +227,15 @@ class UserTest < ActiveSupport::TestCase
     end
     assert_equal [ users(:admin) ], budgets(:household).users
   end
+
+  test "lists the budget requests the user made" do
+    assert_equal [ budget_requests(:groceries) ], users(:member).budget_requests.to_a
+  end
+
+  test "removing a user keeps their budget requests" do
+    assert_no_difference "BudgetRequest.count" do
+      users(:member).destroy!
+    end
+    assert_nil budget_requests(:groceries).reload.requested_by
+  end
 end
