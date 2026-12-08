@@ -10,7 +10,7 @@
 #
 # Widths:
 #   :form  (max-w-2xl) a single form card (Settings, Edit user)
-#   :table (max-w-4xl) a form with a table (Manage users)
+#   :table (max-w-4xl) pages with a table, with or without a form (Manage users)
 #   :wide  (max-w-6xl) everything else (Dashboard)
 #
 # The column sits in SidebarInset, a flex column, where an mx-auto box with no
