@@ -16,10 +16,11 @@ class InvitationsController < ApplicationController
   end
 
   private
-    def set_user_by_token
-      @user = User.find_by_token_for(:invitation, params[:token])
-      if @user.nil? || !@user.invited?
-        redirect_to new_session_path, alert: "That invitation link has expired or was already used. Ask for a new one."
-      end
+
+  def set_user_by_token
+    @user = User.find_by_token_for(:invitation, params[:token])
+    if @user.nil? || !@user.invited?
+      redirect_to new_session_path, alert: "That invitation link has expired or was already used. Ask for a new one."
     end
+  end
 end
