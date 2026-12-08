@@ -37,6 +37,16 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "sorts budgets by name ignoring case" do
+    budgets(:vacation_fund).update!(name: "allowance")
+    sign_in_as users(:admin)
+    get dashboard_url
+
+    assert_select "main a[data-budget-tile] h2" do |names|
+      assert_equal [ "allowance", "Household" ], names.map(&:text)
+    end
+  end
+
   test "shows only the budgets the user belongs to" do
     sign_in_as users(:member)
     get dashboard_url

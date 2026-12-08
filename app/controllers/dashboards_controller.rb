@@ -2,7 +2,7 @@
 # requires sign-in (see SignedInController).
 class DashboardsController < SignedInController
   def show
-    memberships = Current.user.budget_memberships.includes(:budget).order(Budget.arel_table[:name].asc)
+    memberships = Current.user.budget_memberships.eager_load(:budget).order(Budget.arel_table[:name].lower.asc)
     render Views::Dashboards::Show.new(memberships:)
   end
 end
