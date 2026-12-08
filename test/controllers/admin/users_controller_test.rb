@@ -78,7 +78,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     patch admin_user_path(users(:member)), params: { first_name: "Mo", last_name: "M", email_address: "mo@example.com" }
 
     assert_redirected_to admin_users_path
-    assert_equal "Saved Mo M", flash[:notice]
+    assert_equal "Saved Mo M", flash[:success]
     assert_equal [ "Mo", "M", "mo@example.com" ], users(:member).reload.values_at(:first_name, :last_name, :email_address)
     assert_enqueued_emails 0
   end
@@ -166,7 +166,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_difference("User.count", -1) { delete admin_user_path(member) }
 
     assert_redirected_to admin_users_path
-    assert_equal "Removed Morgan Member", flash[:notice]
+    assert_equal "Removed Morgan Member", flash[:success]
     assert_equal 0, Session.where(user_id: member.id).count
   end
 
@@ -176,7 +176,9 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_no_difference("User.count") { delete admin_user_path(users(:admin)) }
 
     assert_redirected_to admin_users_path
-    assert_equal "You can't remove yourself", flash[:alert]
+    assert_equal "You can't remove yourself", flash[:error]
+    follow_redirect!
+    assert_select "#flash-error[data-variant=error][role=alert]", "You can't remove yourself"
   end
 
   test "non-admins get 404 on remove" do

@@ -41,6 +41,24 @@ class LayoutsTest < ActionDispatch::IntegrationTest
     assert_select "body.system"
   end
 
+  test "signed-in pages show flash messages as toasts, public pages as alerts" do
+    sign_in_as users(:member)
+    patch settings_path, params: { first_name: "Morgan", last_name: "Member" }
+    follow_redirect!
+
+    assert_select "#ruby-ui-toaster-region[data-controller=ruby-ui--toaster][data-position=top-center]"
+    assert_select "[data-controller=ruby-ui--sidebar] #ruby-ui-toaster-region.max-md\\:top-12\\!"
+    assert_select "#ruby-ui-toaster-region[data-turbo-permanent]", false
+    assert_select "#ruby-ui-toaster-region li#flash-success[data-variant=success]", "Settings saved"
+    assert_select "[data-flash]", false
+
+    sign_out
+    post session_path, params: { email_address: "member@markstarkman.com", password: "wrong" }
+    follow_redirect!
+    assert_select "[data-flash=alert]", /Try another email address or password/
+    assert_select "#ruby-ui-toaster-region", false
+  end
+
   test "the stylesheet maps the system theme to the OS dark setting" do
     css = File.read(Rails.root.join("app/assets/tailwind/application.css"))
     assert_match(/prefers-color-scheme: dark/, css)

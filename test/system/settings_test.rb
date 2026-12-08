@@ -24,4 +24,36 @@ class SettingsTest < ApplicationSystemTestCase
     assert_equal 624, card["width"].round
     assert_in_delta main["left"] + main["width"] / 2, card["left"] + card["width"] / 2, 1
   end
+
+  # On wide screens the toast is centered over the Settings card, not the
+  # window (the sidebar takes the left of the window).
+  test "the flash toast is centered over the settings card" do
+    sign_in_through_form "member@markstarkman.com"
+    assert_no_current_path new_session_path
+    visit edit_settings_path
+    click_on "Save"
+    assert_selector "#flash-success", text: "Settings saved"
+    # The toast list, not the toast: the toast slides in, the list doesn't move.
+    list = evaluate_script("document.getElementById('ruby-ui-toaster').getBoundingClientRect().toJSON()")
+    card = evaluate_script("arguments[0].getBoundingClientRect().toJSON()", find("main .rounded-xl", text: "Your profile"))
+    assert_in_delta card["left"] + card["width"] / 2, list["left"] + list["width"] / 2, 1
+  end
+
+  # On narrow screens the toast must start below the top bar, or it covers
+  # the sidebar trigger until it closes.
+  test "on a narrow screen the flash toast sits below the menu button" do
+    page.current_window.resize_to(390, 844)
+    sign_in_through_form "member@markstarkman.com"
+    assert_no_current_path new_session_path
+    visit edit_settings_path
+    click_on "Save"
+    assert_selector "#flash-success", text: "Settings saved"
+    trigger = find("[data-sidebar=trigger]", visible: true)
+    # The toast list, not the toast: the toast slides in, the list doesn't move.
+    toast_top = evaluate_script("document.getElementById('ruby-ui-toaster').getBoundingClientRect().top")
+    trigger_bottom = evaluate_script("arguments[0].getBoundingClientRect().bottom", trigger)
+    assert_operator toast_top, :>=, trigger_bottom
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
 end

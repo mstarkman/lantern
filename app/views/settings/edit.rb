@@ -17,6 +17,12 @@ class Views::Settings::Edit < Views::Base
       Card do
         CardHeader do
           CardTitle { "Your profile" }
+          # Users without a name are sent here from every other page
+          # (SignedInController#require_name). The "Add your name" toast
+          # closes after a few seconds, so the card says why too.
+          if @user.name_missing?
+            CardDescription(data: { name_required: true }) { "Add your first and last name to start using Lantern." }
+          end
         end
         CardContent do
           RailsForm(action: settings_path, method: :patch, class: "space-y-6") do

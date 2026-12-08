@@ -21,12 +21,12 @@ class Admin::Invitations::ResendsControllerTest < ActionDispatch::IntegrationTes
     assert_enqueued_emails 1
   end
 
-  test "resend for an active user redirects with an alert" do
+  test "resend for an active user redirects with a warning" do
     sign_in_as users(:admin)
     post admin_invitation_resend_path(users(:member))
     assert_redirected_to admin_users_path
     assert_enqueued_emails 0
     follow_redirect!
-    assert_select "[data-flash=alert]", /already accepted/
+    assert_select "#flash-warning[data-variant=warning]", /already accepted/
   end
 end
