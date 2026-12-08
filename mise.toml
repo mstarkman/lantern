@@ -1,14 +1,6 @@
 [tools]
-postgres = "18.0"
 ruby = "4.0.10"
 
 [env]
-PGDATA = "{{config_root}}/tmp/postgres"
 # Local settings, so commands run outside bin/dev see them too. Skipped if the file doesn't exist.
 _.file = ".env"
-
-[tasks."db:start"]
-run = 'pg_ctl -l "$PGDATA.log" start'
-
-[tasks."db:stop"]
-run = "pg_ctl stop"

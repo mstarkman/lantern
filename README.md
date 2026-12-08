@@ -21,8 +21,8 @@ For development sign-in users and their password, see `db/seeds.rb` (load them w
 | Area | Choice |
 | --- | --- |
 | Language / framework | Ruby 4.0.10, Rails 8.1 |
-| Database | PostgreSQL 18 |
-| Background jobs, cache, websockets | Solid Queue, Solid Cache, Solid Cable (all backed by Postgres, with no Redis) |
+| Database | SQLite (one file per database, in `storage/`) |
+| Background jobs, cache, websockets | Solid Queue, Solid Cache, Solid Cable (all backed by SQLite, with no Redis) |
 | Frontend | Hotwire (Turbo + Stimulus) via importmap (no Node build step), Tailwind CSS, Propshaft |
 | UI components | [RubyUI](https://www.rubyui.com) on [Phlex](https://www.phlex.fun): components are generated into `app/components/ruby_ui/` and edited there |
 | Tests | Minitest with fixtures; system tests use Selenium with headless Chrome |
@@ -30,7 +30,7 @@ For development sign-in users and their password, see `db/seeds.rb` (load them w
 
 ## Prerequisites
 
-- [mise](https://mise.jdx.dev), which installs the Ruby and Postgres versions pinned in `mise.toml`. Run `mise install` in the repo.
+- [mise](https://mise.jdx.dev), which installs the Ruby version pinned in `mise.toml`. Run `mise install` in the repo.
 - Google Chrome, for system tests.
 - libvips, for Active Storage image variants. `bin/setup` checks for it and runs `brew install vips` on macOS if it's missing. On Linux, install it yourself (`sudo apt-get install libvips`).
 - [Mailpit](https://mailpit.axllent.org), which catches the email the app sends in development. `bin/setup` installs it with Homebrew on macOS if it's missing. Elsewhere, see https://mailpit.axllent.org/docs/install/.
@@ -38,7 +38,7 @@ For development sign-in users and their password, see `db/seeds.rb` (load them w
 ## Getting started
 
 ```sh
-mise install     # Ruby + Postgres
+mise install     # Ruby
 bin/setup        # installs gems, prepares the databases, and starts the dev server
 ```
 
@@ -51,11 +51,8 @@ The app runs at http://localhost:3000. Once you've run setup, use `bin/dev` to s
 - `web`: the Rails server
 - `css`: Tailwind in watch mode
 - `mail`: Mailpit, which catches every email the app sends in development. Read them at http://localhost:8025.
-- `db`: a local Postgres server whose data lives in `tmp/postgres` (created automatically on first run). It's skipped when the server is already running, for example after `mise run db:start`.
 
-The databases are `lantern_development` and `lantern_test`.
-
-The database lives inside the project, so you don't need a system-wide Postgres service. To run Postgres without the rest of the app, for example to run tests, use `mise run db:start` and `mise run db:stop`.
+The database is SQLite, so there's no database server to run. The databases are files in `storage/` (`development.sqlite3` and `test.sqlite3`), which git ignores. To start over, run `bin/setup --reset`.
 
 ## Running tests and checks
 
@@ -66,8 +63,6 @@ bin/rails test:system                      # browser tests (headless Chrome)
 bin/rubocop                                # style
 bin/ci                                     # everything CI runs, except system tests
 ```
-
-Postgres must be running for any of the test commands.
 
 ## Conventions
 
@@ -86,7 +81,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every
 
 ## Deployment
 
-Production will run on a VPS with [Coolify](https://coolify.io). The repo has a production `Dockerfile` (the Rails default, served through Thruster on port 80), and `bin/docker-entrypoint` runs `bin/rails db:prepare` before the server starts. Production uses four PostgreSQL databases: `lantern_production`, plus `_cache`, `_queue` and `_cable`.
+Production will run on a VPS with [Coolify](https://coolify.io). The repo has a production `Dockerfile` (the Rails default, served through Thruster on port 80), and `bin/docker-entrypoint` runs `bin/rails db:prepare` before the server starts. Production uses four SQLite databases, all in `storage/` (the Rails default): `production.sqlite3` holds the app's data, and `production_cache`, `production_queue` and `production_cable` back Solid Cache, Solid Queue and Solid Cable. In the container that folder is `/rails/storage`, which must be a persistent volume. We don't use Coolify's SQLite database resource (it's experimental and meant for Docker Compose apps): the app's own volume holds the database files.
+
+SQLite is a file on the server's disk, so production runs as a single container on one server. Don't add replicas or scale it across servers. During a deploy, Coolify briefly runs the old and new containers side by side on the same volume while the new one passes its health check. That's safe, because both run on the same host and SQLite's file locks work across them.
 
 ### Checklist: getting to production
 
@@ -110,14 +107,12 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
 
 **3. Code changes before the first deploy (Claude)**
 
-- [ ] **Database connection.** `config/database.yml` gives production no host and hard-codes the user `lantern`. Read the host, user and password from environment variables, so all four databases point at Coolify's PostgreSQL. The PR names the variables to set in step 4.
 - [ ] **Outgoing email.** In `config/environments/production.rb`, turn on `smtp_settings` from Rails credentials, and replace the mailer link host `example.com` with the app's domain, over `https`.
 - [ ] **Allowed hosts.** Set `config.hosts` to the app's domain, so requests for other hosts are refused. Also exclude `/up` from that check (the commented `host_authorization` line in the same file). Otherwise Coolify's health check, which calls the container directly, gets a 403 and the deploy fails.
 
 **4. Coolify resources**
 
 - [ ] Create a project with a production environment.
-- [ ] Add a PostgreSQL database resource, version 18 to match development. Keep it private (no public port). Note its internal connection details for the app's environment variables. PostgreSQL 18's Docker image keeps its data in a different folder from earlier versions, so check that the data lands in Coolify's volume. In the database container's terminal, run `psql -U <user> -c 'show data_directory'`. The path it prints must sit inside the mount path shown in the resource's storage settings. If it doesn't, the data lives in a throwaway volume and is lost when the container is recreated.
 - [ ] Add the application from the GitHub repo:
   - build pack **Dockerfile**;
   - **Ports Exposes** `80`;
@@ -125,18 +120,17 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
   - health check path `/up`.
 - [ ] Set the app's environment variables, as runtime variables only (not available at build time; the Dockerfile doesn't need them):
   - `RAILS_MASTER_KEY`: the contents of `config/master.key`, which is never committed;
-  - the database variables from step 3;
   - `SOLID_QUEUE_IN_PUMA=1`, so Puma also runs the Solid Queue worker that sends invitation and reset emails.
 
-  Redeploy after changing a variable, so the running container picks it up.
-- [ ] Add persistent storage mounted at `/rails/storage`, for files the app uploads with Active Storage. Nothing uses uploads yet, but without the volume they would be lost on every deploy. The container runs as user 1000 (`rails`), so the volume must be writable by uid 1000. Database backups don't include this volume.
+  `RAILS_ENV=production` is already set by the `Dockerfile`, so you don't need to add it. Redeploy after changing a variable, so the running container picks it up.
+- [ ] Before the first deploy, add persistent storage: a **Volume Mount** with destination path `/rails/storage`. It holds the four SQLite databases and any files uploaded with Active Storage. Without it, every deploy starts with an empty database. The container runs as user 1000 (`rails`), and the image's `storage/` folder is owned by that user, so a new Docker volume is too. If the app logs `SQLite3::CantOpenException`, the volume isn't writable by uid 1000: use a Volume Mount, not a bind mount to a host folder owned by root.
 - [ ] At the email provider:
   - verify `markstarkman.com` as a sending domain (mail is sent from `no-reply@markstarkman.com`). Add the SPF and DKIM records it gives you, and a DMARC record of your own. If the domain already has an SPF record, add the provider to it, because a second SPF record breaks SPF for the whole domain;
   - add its SMTP username and password with `bin/rails credentials:edit`. That changes `config/credentials.yml.enc`, which ships through a PR like any other change.
 
 **5. First deploy**
 
-- [ ] Deploy. `db:prepare` creates and migrates all four databases, so the database user needs permission to create databases.
+- [ ] Deploy. `db:prepare` creates and migrates all four databases as files in `/rails/storage`. In Coolify's terminal for the app container, `ls -l storage` should list `production.sqlite3` and the cache, queue and cable files, owned by `rails`.
 - [ ] Check that `https://<app-domain>/up` returns 200.
 - [ ] Create the first admin. Seeds only run in development, so production starts with no users. In Coolify's terminal for the app container, run `bin/rails console`, then:
 
@@ -148,8 +142,23 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
 
   `getpass` reads the password without echoing it, so it isn't saved in the console's history. It must be at least 12 characters, with an uppercase letter, a lowercase letter, a special character and at least 2 digits. If `IO.console` is `nil` (the terminal has no TTY), create the user with `password: SecureRandom.hex(16) + "aA1!2"` instead, then set your real password through "Forgot password" on the sign-in page.
 - [ ] Once the SMTP credentials PR from step 4 has deployed, sign in, invite another address you own, and confirm the email arrives with a link on the app's domain.
-- [ ] Schedule daily database backups to the S3 storage from step 1. Make sure the schedule includes `lantern_production`, which holds the real data; the cache, queue and cable databases can be rebuilt. A local backup alone doesn't survive losing the server.
-- [ ] Prove the backups work. Download the latest `lantern_production` backup and load it into a scratch database with `pg_restore` (for example in the database container's terminal). Check that `users` has your admin row, then drop the scratch database.
+- [ ] Back up the volume, because a volume is not a backup. Add the S3 storage from step 1 in Coolify, then open the app's **Backups** page and, under **Storage backups**, add a schedule for the `/rails/storage` volume. For **Frequency**, use a cron expression for a quiet hour, such as `0 4 * * *` (daily at 04:00 server time), and enable **S3** for that storage. Set **Archive behavior** to **Stop containers during archive**. Copying SQLite files while the app writes to them can give a broken copy. The app is down while it stops, archives and boots again (under a minute for a database this size), so expect the health-check and uptime alerts below to fire around that time, or give them a grace period. A local backup alone doesn't survive losing the server. `production.sqlite3` holds the real data; the cache, queue and cable files can be rebuilt.
+- [ ] Prove the backups work by restoring one now, while there's no real data to lose. Run **Back up now** on the schedule and wait until it shows as successful and the app is back up. Then invite a test address, so there is a row the restore should remove. Then restore the backup:
+  1. Stop the app in Coolify. Under the app's **Persistent Storage**, note the volume's name.
+  2. Download the archive (from the schedule's **Executions**, or from S3) and copy it to the server (for example with `scp`). SSH in and `cd` to the folder that holds it. Run `tar tzf <archive>` and check that `production.sqlite3` and the other files are at the top level. If they sit inside a folder, add `--strip-components=<depth>` to the `tar xzf` below.
+  3. Move the live database files (with their `-wal` and `-shm` files, so leftovers can't mix with the restored copy) into `pre-restore/` in the volume (it should be empty: an earlier restore's step 4 deletes it), extract the archive, and give the files back to uid 1000:
+
+     ```sh
+     docker run --rm -v <volume>:/volume -v "$PWD":/backup busybox sh -c \
+       'mkdir -p /volume/pre-restore && mv /volume/production*.sqlite3* /volume/pre-restore/ &&
+        tar xzf /backup/<archive> -C /volume && chown -R 1000:1000 /volume'
+     ```
+
+     If it prints an error, don't start the app: `db:prepare` would create an empty database and `/up` would still pass. Put the live files back with `docker run --rm -v <volume>:/volume busybox sh -c 'rm -f /volume/production*.sqlite3* && mv /volume/pre-restore/* /volume/'`, fix the problem, and try again.
+  4. Start the app in Coolify. Check that `https://<app-domain>/up` returns 200, that you can sign in, and that the test invitation is gone from Manage users. Then delete the moved files: `docker run --rm -v <volume>:/volume busybox rm -rf /volume/pre-restore`.
+
+  Use the same steps to recover from a lost server: set up Coolify and the app on a new one, deploy once so the volume exists, then restore. To undo a bad migration, first get code without it running (merge a revert PR, or use the app's **Rollback** in Coolify to run the previous image), because the container runs `db:prepare` on start and would apply the migration again to the restored files. Restoring loses whatever changed after the backup. Coolify has no restore button for storage backups.
+- [ ] Optional, later: [Litestream](https://litestream.io) replicates `production.sqlite3` to S3 continuously, so a restore loses seconds of data instead of up to a day, and backups need no downtime. It's a new dependency, so ask for it as its own PR.
 - [ ] Turn on Coolify's notifications for failed deploys and health checks. Add an outside uptime check on `https://<app-domain>/up`.
 
 ## Working with Claude Code

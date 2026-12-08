@@ -19,8 +19,11 @@ class User < ApplicationRecord
 
   scope :invited, -> { where.not(invitation_sent_at: nil).where(invitation_accepted_at: nil) }
   scope :active, -> { where(invitation_sent_at: nil).or(where.not(invitation_accepted_at: nil)) }
-  # Manage users lists everyone by name. Invited users without a name sort last.
-  scope :for_admin_list, -> { order(:last_name, :first_name, :email_address) }
+  # Manage users lists everyone by name. Invited users without a name sort last
+  # (SQLite puts NULLs first unless told otherwise).
+  scope :for_admin_list, -> {
+    order(arel_table[:last_name].asc.nulls_last, arel_table[:first_name].asc.nulls_last, :email_address)
+  }
 
   # The token is tied to invitation_sent_at (to the microsecond, so a resend
   # invalidates older links) and to the password salt (so setting a password
