@@ -19,6 +19,8 @@ class Budgets::RequestsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "head title", "Requests · Household · Lantern"
     assert_select "button", text: /December 2026/
+    # Outlined like the requester filter: a calendar icon, the month, a chevron.
+    assert_select "button[aria-label='Choose a month'] svg", 2
     assert_select "li[data-request-id]", 3
     assert_select "li", text: /Groceries/
     assert_select "li", text: /Holiday gifts/

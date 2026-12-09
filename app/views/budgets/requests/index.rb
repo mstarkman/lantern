@@ -67,8 +67,9 @@ class Views::Budgets::Requests::Index < Views::Base
     current = Date.current.beginning_of_month
     DropdownMenu(options: { placement: "bottom-start" }) do
       DropdownMenuTrigger do
-        Button(variant: :ghost, class: "gap-1.5 px-3 text-xl font-semibold", aria_label: "Choose a month",
+        Button(variant: :outline, class: "gap-1.5 font-semibold", aria_label: "Choose a month",
                data: { current_month: month_param(@month) }) do
+          Lucide::Calendar(class: "size-4 text-muted-foreground")
           span { month_name(@month) }
           Lucide::ChevronDown(class: "size-4 text-muted-foreground")
         end
