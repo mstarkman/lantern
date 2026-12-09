@@ -144,10 +144,11 @@ class Views::Budgets::Requests::Index < Views::Base
   end
 
   def request_row(request)
-    li(class: "flex items-start gap-4 px-6 py-4", data: { request_id: request.id }) do
+    li(class: "flex items-start gap-3 px-6 py-4", data: { request_id: request.id }) do
+      completion_toggle(request)
       div(class: "min-w-0 flex-1 space-y-1") do
         div(class: "flex flex-wrap items-center gap-2") do
-          span(class: "font-medium") { request.title }
+          span(class: [ "font-medium", ("text-muted-foreground line-through" if request.completed?) ]) { request.title }
           Badge(variant: :success, size: :sm) { "Completed" } if request.completed?
         end
         preview = request.description.to_plain_text.squish
@@ -158,6 +159,21 @@ class Views::Budgets::Requests::Index < Views::Base
         span(class: "font-semibold tabular-nums") { money(request.amount) }
         Link(href: edit_budget_request_path(@budget, request), variant: :outline, size: :sm,
              aria_label: "Edit #{request.title}") { "Edit" }
+      end
+    end
+  end
+
+  # A round button that marks the request complete (POST) or not complete
+  # (DELETE) and comes back to this month and filter. Works without JavaScript.
+  def completion_toggle(request)
+    path = budget_request_completion_path(@budget, request, month: month_param(@month), requested_by: @requester&.id)
+    RailsForm(action: path, method: request.completed? ? :delete : :post, class: "-ml-2 shrink-0") do
+      if request.completed?
+        Button(type: :submit, variant: :ghost, size: :icon, aria_label: "Mark #{request.title} not complete",
+               title: "Mark not complete", class: "text-success") { Lucide::CircleCheck(class: "size-5") }
+      else
+        Button(type: :submit, variant: :ghost, size: :icon, aria_label: "Mark #{request.title} complete",
+               title: "Mark complete", class: "text-muted-foreground") { Lucide::Circle(class: "size-5") }
       end
     end
   end

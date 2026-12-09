@@ -35,6 +35,13 @@ class BudgetRequestsSystemTest < ApplicationSystemTestCase
     assert_text "Added Snow tires"
     assert_text "Winter set for the car"
 
+    find("[aria-label='Mark Snow tires complete']").click
+    assert_selector "[aria-label='Mark Snow tires not complete']"
+    within("li", text: "Snow tires") { assert_text "Completed" }
+    find("[aria-label='Mark Snow tires not complete']").click
+    assert_selector "[aria-label='Mark Snow tires complete']"
+    within("li", text: "Snow tires") { assert_no_text "Completed" }
+
     find("[aria-label='Edit Snow tires']").click
     check "Completed"
     click_on "Save request"

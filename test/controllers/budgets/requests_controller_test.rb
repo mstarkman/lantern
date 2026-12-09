@@ -31,6 +31,26 @@ class Budgets::RequestsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[aria-current=page]", "Requests"
   end
 
+  test "each row has a toggle to mark it complete or not complete" do
+    get budget_requests_url(@budget)
+
+    open_form = "form[action=?][method=post]"
+    assert_select open_form, budget_request_completion_path(@budget, budget_requests(:holiday_gifts), month: "2026-12") do
+      assert_select "input[name=_method]", 0
+      assert_select "button[aria-label=?]:not([aria-pressed])", "Mark Holiday gifts complete"
+    end
+    assert_select open_form, budget_request_completion_path(@budget, budget_requests(:car_registration), month: "2026-12") do
+      assert_select "input[name=_method][value=delete]"
+      assert_select "button[aria-label=?]:not([aria-pressed])", "Mark Car registration renewal not complete"
+    end
+  end
+
+  test "the completion toggle keeps the requester filter" do
+    get budget_requests_url(@budget, requested_by: users(:member).id)
+
+    assert_select "form[action=?]", budget_request_completion_path(@budget, budget_requests(:holiday_gifts), month: "2026-12", requested_by: users(:member).id)
+  end
+
   test "month switches to another month" do
     get budget_requests_url(@budget, month: "2027-01")
 
