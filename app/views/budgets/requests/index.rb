@@ -51,6 +51,14 @@ class Views::Budgets::Requests::Index < Views::Base
         end
         requester_menu
       end
+      add_request_link
+    end
+  end
+
+  def add_request_link
+    Link(href: new_budget_request_path(@budget, month: month_param(@month)), variant: :primary, class: "gap-1.5") do
+      Lucide::Plus(class: "size-4")
+      span { "Add request" }
     end
   end
 
@@ -147,6 +155,8 @@ class Views::Budgets::Requests::Index < Views::Base
       end
       div(class: "flex shrink-0 items-center gap-3") do
         span(class: "font-semibold tabular-nums") { money(request.amount) }
+        Link(href: edit_budget_request_path(@budget, request), variant: :outline, size: :sm,
+             aria_label: "Edit #{request.title}") { "Edit" }
       end
     end
   end
@@ -167,7 +177,9 @@ class Views::Budgets::Requests::Index < Views::Base
 
     render Components::EmptyState.new(
       icon: :receipt, title: "No requests for #{month_name(@month)}",
-      description: "Nobody in #{@budget.name} has asked for anything this month yet."
-    )
+      description: "Add something you want to spend money on this month, and everyone in #{@budget.name} will see it here."
+    ) do
+      add_request_link
+    end
   end
 end

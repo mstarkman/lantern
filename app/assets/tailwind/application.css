@@ -244,3 +244,24 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Lexxy editor (lexxy-variables.css), mapped to the theme so it follows light
+   and dark mode. Set on lexxy-editor, which beats Lexxy's own :root values. */
+lexxy-editor {
+  --lexxy-color-ink: var(--foreground);
+  --lexxy-color-ink-medium: var(--muted-foreground);
+  --lexxy-color-ink-light: var(--muted-foreground);
+  --lexxy-color-ink-lighter: var(--border);
+  --lexxy-color-ink-lightest: var(--muted);
+  --lexxy-color-ink-inverted: var(--background);
+  --lexxy-color-canvas: transparent;
+  --lexxy-color-accent-dark: var(--brand);
+  --lexxy-color-accent-light: var(--brand-border);
+  --lexxy-color-accent-lightest: var(--brand-muted);
+  --lexxy-color-link: var(--brand);
+  --lexxy-focus-ring-color: var(--ring);
+  --lexxy-font-base: inherit;
+  --lexxy-radius: calc(var(--radius) - 2px);
+  border-color: var(--input);
+  background: transparent;
+}

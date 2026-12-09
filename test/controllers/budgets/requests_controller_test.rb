@@ -109,4 +109,135 @@ class Budgets::RequestsControllerTest < ActionDispatch::IntegrationTest
     get budget_requests_url(budgets(:vacation_fund))
     assert_response :not_found
   end
+
+  test "new preselects the month and has the editor" do
+    get new_budget_request_url(@budget, month: "2027-01")
+
+    assert_response :success
+    assert_select "head title", "Add a request · Household · Lantern"
+    assert_select "select[name=?] option", "budget_request[month]", 8
+    assert_select "select[name=?] option[selected][value=?]", "budget_request[month]", "2027-01"
+    assert_select "lexxy-editor[name=?]", "budget_request[description]"
+  end
+
+  test "create adds a request for the signed-in user" do
+    assert_difference -> { @budget.requests.count }, 1 do
+      post budget_requests_url(@budget), params: { budget_request: {
+        title: "Snow tires", amount: "640.50", month: "2026-12", description: "<p>Four tires</p>"
+      } }
+    end
+
+    request = @budget.requests.find_by!(title: "Snow tires")
+    assert_equal 64050, request.amount_cents
+    assert_equal users(:member), request.requested_by
+    assert_equal "Four tires", request.description.to_plain_text
+    assert_redirected_to budget_requests_path(@budget, month: "2026-12")
+    assert_equal "Added Snow tires", flash[:success]
+  end
+
+  test "create ignores a posted requester" do
+    post budget_requests_url(@budget), params: { budget_request: {
+      title: "Snow tires", amount: "640.50", month: "2026-12", requested_by_id: users(:admin).id
+    } }
+
+    assert_equal users(:member), @budget.requests.find_by!(title: "Snow tires").requested_by
+  end
+
+  test "create with bad values shows the errors and keeps the amount" do
+    assert_no_difference -> { BudgetRequest.count } do
+      post budget_requests_url(@budget), params: { budget_request: { title: "", amount: "12.345", month: "2026-12" } }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "*", text: "Title can't be blank"
+    assert_select "*", text: "Amount can't have fractions of a cent"
+    assert_select "input[name=?][value=?]", "budget_request[amount]", "12.345"
+  end
+
+  test "create with a month outside the window is rejected" do
+    [ "2026-05", "garbage" ].each do |month|
+      post budget_requests_url(@budget), params: { budget_request: { title: "Old", amount: "5", month: } }
+
+      assert_response :unprocessable_content
+      assert_select "*", text: /Month must be between June 2026 and January 2027|Month can't be blank/
+    end
+  end
+
+  test "edit shows the request with a completed box and a delete dialog" do
+    get edit_budget_request_url(@budget, budget_requests(:holiday_gifts))
+
+    assert_response :success
+    assert_select "head title", "Holiday gifts · Household · Lantern"
+    assert_select "input[name=?][value=?]", "budget_request[amount]", "600.00"
+    assert_select "input[type=checkbox][name=?]", "budget_request[completed]"
+    assert_select "*", text: "Delete request"
+    assert_select "a[href=?]", budget_requests_path(@budget, month: "2026-12"), text: "Requests"
+  end
+
+  test "update saves the changes" do
+    request = budget_requests(:holiday_gifts)
+    patch budget_request_url(@budget, request), params: { budget_request: { completed: "1", amount: "650" } }
+
+    assert request.reload.completed?
+    assert_equal 65000, request.amount_cents
+    assert_redirected_to budget_requests_path(@budget, month: "2026-12")
+    assert_equal "Saved Holiday gifts", flash[:success]
+  end
+
+  test "update ignores a posted requester and budget" do
+    request = budget_requests(:holiday_gifts)
+    patch budget_request_url(@budget, request), params: { budget_request: {
+      title: "Gifts", requested_by_id: users(:admin).id, requested_by: users(:admin).id, budget_id: budgets(:vacation_fund).id
+    } }
+
+    assert_equal users(:member), request.reload.requested_by
+    assert_equal @budget, request.budget
+  end
+
+  test "update with bad values re-renders" do
+    patch budget_request_url(@budget, budget_requests(:holiday_gifts)), params: { budget_request: { amount: "abc" } }
+
+    assert_response :unprocessable_content
+    assert_select "*", text: "Amount is not a number"
+  end
+
+  test "destroy removes the request" do
+    assert_difference -> { BudgetRequest.count }, -1 do
+      delete budget_request_url(@budget, budget_requests(:holiday_gifts))
+    end
+
+    assert_redirected_to budget_requests_path(@budget, month: "2026-12")
+    assert_equal "Deleted Holiday gifts", flash[:success]
+  end
+
+  test "a request from another budget is not found" do
+    sign_in_as users(:admin)
+    other = budgets(:vacation_fund)
+    request = budget_requests(:groceries)
+
+    get edit_budget_request_url(other, request)
+    assert_response :not_found
+    patch budget_request_url(other, request), params: { budget_request: { title: "x" } }
+    assert_response :not_found
+    assert_no_difference -> { BudgetRequest.count } do
+      delete budget_request_url(other, request)
+    end
+    assert_response :not_found
+  end
+
+  test "non-members get a 404 on every action" do
+    other = budgets(:vacation_fund)
+    request = budget_requests(:groceries)
+
+    get new_budget_request_url(other)
+    assert_response :not_found
+    post budget_requests_url(other), params: { budget_request: { title: "x", amount: "1", month: "2026-12" } }
+    assert_response :not_found
+    get edit_budget_request_url(other, request)
+    assert_response :not_found
+    patch budget_request_url(other, request), params: { budget_request: { title: "x" } }
+    assert_response :not_found
+    delete budget_request_url(other, request)
+    assert_response :not_found
+  end
 end

@@ -56,6 +56,7 @@ class Components::Layouts::Base < Components::Base
     link(rel: "icon", href: Components::Logo.icon_path("icon.png"), type: "image/png")
     link(rel: "icon", href: Components::Logo.icon_path("icon.svg"), type: "image/svg+xml")
     link(rel: "apple-touch-icon", href: Components::Logo.icon_path("icon.png"))
+    stylesheet_link_tag("lexxy", "data-turbo-track": "reload")
     stylesheet_link_tag(:app, "data-turbo-track": "reload")
     javascript_importmap_tags
   end
