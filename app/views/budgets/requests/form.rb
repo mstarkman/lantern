@@ -36,7 +36,7 @@ class Views::Budgets::Requests::Form < Components::Base
           div(class: "[&>div]:w-full") do
             NativeSelect(id: "month", name: "budget_request[month]", required: true) do
               month_options.each do |month|
-                NativeSelectOption(value: month.strftime("%Y-%m"), selected: month == @request.month) { month.strftime("%B %Y") }
+                NativeSelectOption(value: month.strftime("%Y-%m"), selected: month == selected_month) { month.strftime("%B %Y") }
               end
             end
           end
@@ -45,7 +45,9 @@ class Views::Budgets::Requests::Form < Components::Base
       end
       FormField do
         FormFieldLabel(for: "description") { "Description (optional)" }
-        tag(:"lexxy-editor", id: "description", name: "budget_request[description]",
+        # class: Lexxy's content styles (lists, headings, quotes) are scoped to
+        # .lexxy-content, which its own lexxy_rich_textarea_tag helper adds.
+        tag(:"lexxy-editor", id: "description", name: "budget_request[description]", class: "lexxy-content",
             value: @request.description&.body&.to_html.to_s, attachments: "false", tables: "false",
             placeholder: "What is it for? Add links or details for the others.")
       end
@@ -66,6 +68,10 @@ class Views::Budgets::Requests::Form < Components::Base
   private
 
   def back_path = budget_requests_path(@budget, month: (@request.month_in_database || @request.month)&.strftime("%Y-%m"))
+
+  # After a failed save with a malformed month, fall back to this month
+  # rather than letting the browser pick the first option.
+  def selected_month = @request.month || Date.current.beginning_of_month
 
   def month_options
     (@months + [ @request.month_in_database ].compact).uniq.sort

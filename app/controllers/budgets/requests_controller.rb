@@ -4,7 +4,7 @@
 # requester is always the signed-in user on create and never comes from params.
 class Budgets::RequestsController < SignedInController
   before_action :set_budget
-  before_action :set_request, only: %i[edit update destroy]
+  before_action :set_budget_request, only: %i[edit update destroy]
 
   def index
     month = selected_month
@@ -16,37 +16,37 @@ class Budgets::RequestsController < SignedInController
   end
 
   def new
-    request = @budget.requests.new(month: selected_month)
-    render Views::Budgets::Requests::New.new(budget: @budget, request:, months: BudgetRequest.visible_months)
+    budget_request = @budget.requests.new(month: selected_month)
+    render Views::Budgets::Requests::New.new(budget: @budget, request: budget_request, months: BudgetRequest.visible_months)
   end
 
   def create
-    request = @budget.requests.new(request_params)
-    request.requested_by = Current.user
-    if request.save
-      redirect_to budget_requests_path(@budget, month: month_param(request.month)), success: "Added #{request.title}"
+    budget_request = @budget.requests.new(request_params)
+    budget_request.requested_by = Current.user
+    if budget_request.save
+      redirect_to budget_requests_path(@budget, month: month_param(budget_request.month)), success: "Added #{budget_request.title}"
     else
-      render Views::Budgets::Requests::New.new(budget: @budget, request:, months: BudgetRequest.visible_months, amount_input: params.dig(:budget_request, :amount)),
+      render Views::Budgets::Requests::New.new(budget: @budget, request: budget_request, months: BudgetRequest.visible_months, amount_input: params.dig(:budget_request, :amount)),
              status: :unprocessable_content
     end
   end
 
   def edit
-    render Views::Budgets::Requests::Edit.new(budget: @budget, request: @request, months: BudgetRequest.visible_months)
+    render Views::Budgets::Requests::Edit.new(budget: @budget, request: @budget_request, months: BudgetRequest.visible_months)
   end
 
   def update
-    if @request.update(request_params(completed: true))
-      redirect_to budget_requests_path(@budget, month: month_param(@request.month)), success: "Saved #{@request.title}"
+    if @budget_request.update(request_params(completed: true))
+      redirect_to budget_requests_path(@budget, month: month_param(@budget_request.month)), success: "Saved #{@budget_request.title}"
     else
-      render Views::Budgets::Requests::Edit.new(budget: @budget, request: @request, months: BudgetRequest.visible_months, amount_input: params.dig(:budget_request, :amount)),
+      render Views::Budgets::Requests::Edit.new(budget: @budget, request: @budget_request, months: BudgetRequest.visible_months, amount_input: params.dig(:budget_request, :amount)),
              status: :unprocessable_content
     end
   end
 
   def destroy
-    @request.destroy
-    redirect_to budget_requests_path(@budget, month: month_param(@request.month)), success: "Deleted #{@request.title}"
+    @budget_request.destroy
+    redirect_to budget_requests_path(@budget, month: month_param(@budget_request.month)), success: "Deleted #{@budget_request.title}"
   end
 
   private
@@ -55,8 +55,8 @@ class Budgets::RequestsController < SignedInController
     @budget = Current.user.budgets.find(params[:budget_id])
   end
 
-  def set_request
-    @request = @budget.requests.find(params[:id])
+  def set_budget_request
+    @budget_request = @budget.requests.find(params[:id])
   end
 
   # Never requested_by or budget_id. completed is accepted on update only. A

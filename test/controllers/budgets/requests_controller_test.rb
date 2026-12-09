@@ -117,7 +117,29 @@ class Budgets::RequestsControllerTest < ActionDispatch::IntegrationTest
     assert_select "head title", "Add a request · Household · Lantern"
     assert_select "select[name=?] option", "budget_request[month]", 8
     assert_select "select[name=?] option[selected][value=?]", "budget_request[month]", "2027-01"
-    assert_select "lexxy-editor[name=?]", "budget_request[description]"
+    assert_select "lexxy-editor.lexxy-content[name=?]", "budget_request[description]"
+  end
+
+  test "create ignores completed" do
+    post budget_requests_url(@budget), params: { budget_request: { title: "Snow tires", amount: "640", month: "2026-12", completed: "1" } }
+
+    assert_not @budget.requests.find_by!(title: "Snow tires").completed?
+  end
+
+  test "a malformed month falls back to this month in the form" do
+    post budget_requests_url(@budget), params: { budget_request: { title: "Old", amount: "5", month: "garbage" } }
+
+    assert_select "select[name=?] option[selected][value=?]", "budget_request[month]", "2026-12"
+  end
+
+  test "a description with markup is shown only as plain text" do
+    budget_requests(:groceries).update!(description: '<p>Milk</p><script>alert(1)</script><img src="x" onerror="alert(2)">')
+    get budget_requests_url(@budget)
+
+    assert_select "script", text: /alert\(/, count: 0
+    assert_no_match(/alert\(/, response.body)
+    assert_select "img[onerror]", count: 0
+    assert_select "li", text: /Milk/
   end
 
   test "create adds a request for the signed-in user" do

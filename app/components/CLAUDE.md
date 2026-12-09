@@ -38,7 +38,7 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 ## Breadcrumbs and the rich-text editor
 
 - `Components::Page.new(title:, breadcrumbs: [ [ "Dashboard", dashboard_path ], [ "Household" ] ])` shows a breadcrumb trail above the `<h1>`. Each entry is `[label, path]`; the last is `[label]` and is the current page. Omit `breadcrumbs:` for top-level pages.
-- For a rich-text field, render the Lexxy element in a form: `tag(:"lexxy-editor", id: "description", name: "budget_request[description]", value: html, attachments: "false", tables: "false", placeholder: "...")`, with `html` from `record.description&.body&.to_html.to_s`. Permit the param as a plain string. Don't render the saved HTML elsewhere; show `to_plain_text`.
+- For a rich-text field, render the Lexxy element in a form: `tag(:"lexxy-editor", id: "description", name: "budget_request[description]", class: "lexxy-content", value: html, attachments: "false", tables: "false", placeholder: "...")`, with `html` from `record.description&.body&.to_html.to_s`. Keep `class: "lexxy-content"` (Lexxy's own helper adds it): its list, heading and quote styles are scoped to that class. Permit the param as a plain string. Don't render the saved HTML elsewhere; show `to_plain_text`.
 
 ## Empty states
 
