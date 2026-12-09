@@ -152,8 +152,12 @@ end
 
 - `Components::Page` titled "Requests", `width: :table`, with breadcrumbs.
 - A toolbar row: on the left, ‹ and › icon links (`aria-label` "Previous
-  month: November 2026"/"Next month: …") around the month's name as a
-  `DropdownMenu` trigger ("December 2026 ⌄"). The menu lists the 8 months in
+  month: November 2026"/"Next month: …") around the month as a
+  `DropdownMenu` trigger: an outline button with a calendar icon, the month
+  in semibold and a muted chevron ("📅 December 2026 ⌄"), styled like the
+  requester filter next to it. (The first design showed the month as a large
+  heading with a small chevron; the user found the chevron looked off and
+  chose this from https://claude.ai/artifact/8jRVsdzWCFUqmcAGaQ65t8.) The menu lists the 8 months in
   the window, newest first, the current month marked with a "This month"
   badge; each is a link. At the ends of the window the arrow is shown
   disabled (not a link). Next, a "Requested by: Everyone ⌄" `DropdownMenu`
