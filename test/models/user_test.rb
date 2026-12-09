@@ -229,7 +229,7 @@ class UserTest < ActiveSupport::TestCase
   end
 
   test "lists the budget requests the user made" do
-    assert_equal [ budget_requests(:groceries) ], users(:member).budget_requests.to_a
+    assert_equal [ budget_requests(:groceries), budget_requests(:holiday_gifts) ].sort_by(&:id), users(:member).budget_requests.sort_by(&:id)
   end
 
   test "removing a user keeps their budget requests" do
