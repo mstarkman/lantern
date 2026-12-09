@@ -35,6 +35,11 @@ Lantern's UI is built from RubyUI components (https://www.rubyui.com), which are
 - Cards inside a `:form` or `:table` page take no `max-w-*` of their own.
 - Don't hand-write the column: `SidebarInset` is a flex column, so a wrapper without `w-full` silently shrinks to its content.
 
+## Breadcrumbs and the rich-text editor
+
+- `Components::Page.new(title:, breadcrumbs: [ [ "Dashboard", dashboard_path ], [ "Household" ] ])` shows a breadcrumb trail above the `<h1>`. Each entry is `[label, path]`; the last is `[label]` and is the current page. Omit `breadcrumbs:` for top-level pages.
+- For a rich-text field, render the Lexxy element in a form: `tag(:"lexxy-editor", id: "description", name: "budget_request[description]", class: "lexxy-content", value: html, attachments: "false", tables: "false", placeholder: "...")`, with `html` from `record.description&.body&.to_html.to_s`. Keep `class: "lexxy-content"` (Lexxy's own helper adds it): its list, heading and quote styles are scoped to that class. Permit the param as a plain string. Don't render the saved HTML elsewhere; show `to_plain_text`.
+
 ## Empty states
 
 Every list page, and every list inside a page (a table, a grid of tiles, a card listing records), shows an empty state when it has nothing in it. Never render an empty table, an empty grid or a bare line of grey text. When you add a new list, add its empty state in the same PR, with a test and a screenshot of it.
@@ -55,7 +60,7 @@ Every list page, and every list inside a page (a table, a grid of tiles, a card 
   - `bordered: false` inside a `Card`, so there's no box inside a box (the Members card on a budget's edit page). It stands alone otherwise.
 - The empty state replaces the whole list (table headers included), not just its rows. A list that can never be empty (Manage users always has you) shows its empty state when only the always-present row is left, below that row.
 - The empty state's root has `data-empty-state`, and its title is `role="heading"` with `aria-level="2"`. Test it with `assert_select "[data-empty-state] [role=heading]", "No budgets yet"`.
-- Current uses: Dashboard (no budgets), Manage budgets (no budgets), Manage users (only you), a budget's edit page (no members).
+- Current uses: Dashboard (no budgets), Manage budgets (no budgets), Manage users (only you), a budget's edit page (no members), a budget's requests page (no requests in the month, or none from the chosen requester).
 
 ## Forms and password fields
 

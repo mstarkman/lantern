@@ -13,3 +13,19 @@ vacation_deposit:
   title: Vacation deposit
   amount_cents: 120000
   completed: true
+
+car_registration:
+  budget: household
+  requested_by: admin
+  month: 2026-12-01
+  title: Car registration renewal
+  amount_cents: 8950
+  completed: true
+
+holiday_gifts:
+  budget: household
+  requested_by: member
+  month: 2026-12-01
+  title: Holiday gifts
+  amount_cents: 60000
+  completed: false

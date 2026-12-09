@@ -22,6 +22,8 @@ Admins see everyone, invite people, edit a user's name and email, and remove use
 
 Admins create and manage budgets on the Manage budgets page at `/admin/budgets` ("Manage budgets" in the same menu). A new budget needs a name and a first member, who becomes its admin. Each budget's page renames it, adds people (as members or budget admins), switches them between member and admin, and removes them. A budget always keeps at least one admin there; if removing a user leaves a budget with no admin, the list marks it "No admin". Budgets can't be deleted from the app.
 
+Each budget has a Requests page (open it from the budget's page) for what people want to spend money on, one month at a time: the last six months, this month and next. Filter by who requested, see the month's total, and add, edit or delete requests (any member of the budget can). Dates follow US Eastern time.
+
 For development sign-in users and their password, see `db/seeds.rb` (load them with `bin/rails db:seed`). The seeds also add two sample users (one with each fixed theme), a pending invitation (without sending email), and a "Household" budget shared by the admin and the member.
 
 ## Tech stack

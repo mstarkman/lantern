@@ -2,3 +2,8 @@ groceries_description:
   record: groceries (BudgetRequest)
   name: description
   body: <div>Weekly shop for the month.</div>
+
+holiday_gifts_description:
+  record: holiday_gifts (BudgetRequest)
+  name: description
+  body: <div>Gifts for the family and a few friends. Aim to order online by the 15th so everything arrives in time.</div>

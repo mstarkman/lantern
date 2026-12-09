@@ -29,4 +29,14 @@ class PageTest < ActionView::TestCase
   test "rejects an unknown width" do
     assert_raises(KeyError) { Components::Page.new(title: "Settings", width: :huge) }
   end
+
+  test "shows breadcrumbs above the title, the last one as the current page" do
+    html = page_html(breadcrumbs: [ [ "Dashboard", "/dashboard" ], [ "Household" ] ])
+    assert_equal "Dashboard", html.at_css("nav[aria-label=breadcrumb] a[href='/dashboard']").text.strip
+    assert_equal "Household", html.at_css("[aria-current=page]").text.strip
+  end
+
+  test "has no breadcrumbs by default" do
+    assert_nil page_html.at_css("nav[aria-label=breadcrumb]")
+  end
 end

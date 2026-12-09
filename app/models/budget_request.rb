@@ -20,7 +20,19 @@ class BudgetRequest < ApplicationRecord
   validates :amount_cents, presence: true, numericality: { only_integer: true, greater_than: 0 }
   validates :requested_by, presence: true, if: -> { new_record? || will_save_change_to_requested_by_id? }
   validate :requester_is_a_member, if: -> { new_record? || will_save_change_to_budget_id? || will_save_change_to_requested_by_id? }
+  validate :month_in_window, if: -> { month && (new_record? || will_save_change_to_month?) }
   validate { errors.add(:amount, @amount_error) if @amount_error }
+
+  # The 1st of each month a request can be added to or moved to: the 6 months
+  # before today's month through the next one, oldest first (8 months).
+  def self.visible_months(today = Date.current)
+    first = today.beginning_of_month.prev_month(6)
+    (0..7).map { |offset| first.next_month(offset) }
+  end
+
+  def self.month_in_window?(date)
+    visible_months.include?(date.beginning_of_month)
+  end
 
   def amount
     amount_cents && BigDecimal(amount_cents) / 100
@@ -49,6 +61,12 @@ class BudgetRequest < ApplicationRecord
   end
 
   private
+
+  def month_in_window
+    return if self.class.month_in_window?(month)
+    months = self.class.visible_months
+    errors.add(:month, "must be between #{months.first.strftime("%B %Y")} and #{months.last.strftime("%B %Y")}")
+  end
 
   def requester_is_a_member
     return unless requested_by && budget

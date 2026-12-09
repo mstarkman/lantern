@@ -1,6 +1,8 @@
 require "test_helper"
 
 class BudgetRequestTest < ActiveSupport::TestCase
+  setup { travel_to Time.zone.local(2026, 12, 8, 12) }
+
   def build_request(**attrs)
     BudgetRequest.new(budget: budgets(:household), requested_by: users(:member), month: Date.new(2026, 12, 1), title: "Rent", amount_cents: 150000, **attrs)
   end
@@ -118,7 +120,7 @@ class BudgetRequestTest < ActiveSupport::TestCase
   end
 
   test "destroying a budget destroys its requests" do
-    assert_difference "BudgetRequest.count", -2 do
+    assert_difference "BudgetRequest.count", -4 do
       budgets(:household).destroy!
     end
   end
@@ -164,5 +166,27 @@ class BudgetRequestTest < ActiveSupport::TestCase
 
     assert_not request.valid?
     assert_includes request.errors[:requested_by], "can't be blank"
+  end
+
+  test "visible_months is six months back through next month" do
+    months = BudgetRequest.visible_months
+    assert_equal (Date.new(2026, 6, 1)..Date.new(2027, 1, 1)).select { _1.day == 1 }, months
+    assert_equal 8, months.size
+  end
+
+  test "a new request's month must be in the window" do
+    request = build_request(month: Date.new(2026, 5, 1))
+    assert_not request.valid?
+    assert_includes request.errors.full_messages, "Month must be between June 2026 and January 2027"
+    assert build_request(month: Date.new(2027, 1, 15)).valid?
+  end
+
+  test "a request whose month left the window can still be edited" do
+    travel_to Time.zone.local(2027, 8, 1)
+    assert budget_requests(:groceries).update(title: "Food")
+  end
+
+  test "moving a request to a month outside the window is refused" do
+    assert_not budget_requests(:groceries).update(month: Date.new(2027, 3, 1))
   end
 end
