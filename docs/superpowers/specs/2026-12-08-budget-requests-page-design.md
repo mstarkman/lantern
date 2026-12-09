@@ -154,7 +154,7 @@ end
 - A toolbar row: on the left, ‹ and › icon links (`aria-label` "Previous
   month: November 2026"/"Next month: …") around the month as a
   `DropdownMenu` trigger: an outline button with a calendar icon, the month
-  in semibold and a muted chevron ("📅 December 2026 ⌄"), styled like the
+  in semibold and a muted chevron (`Lucide::Calendar`, "December 2026", `Lucide::ChevronDown`), styled like the
   requester filter next to it. (The first design showed the month as a large
   heading with a small chevron; the user found the chevron looked off and
   chose this from https://claude.ai/artifact/8jRVsdzWCFUqmcAGaQ65t8.) The menu lists the 8 months in
@@ -185,8 +185,10 @@ be able to mark it complete from the list page"). Approved design
 
 - Each row starts with a round icon button: `Lucide::Circle` (muted) when the
   request is open, `Lucide::CircleCheck` (success colour) when it's complete.
-  Its `aria-label` and `title` say "Mark Holiday gifts complete" / "Mark
-  Holiday gifts not complete", with `aria-pressed`. A completed request's
+  Its `aria-label` names the action and the request ("Mark Holiday gifts
+  complete" / "Mark Holiday gifts not complete"), and its `title` tooltip
+  says "Mark complete" / "Mark not complete". No `aria-pressed`: the label
+  already says what a click does. A completed request's
   title is also struck through and muted, next to its "Completed" badge.
 - The button is a one-button `RailsForm`: `POST` to the completion to mark it
   complete, `DELETE` to undo. It works without JavaScript.
@@ -196,7 +198,9 @@ be able to mark it complete from the list page"). Approved design
   saves through validations (the month doesn't change, so a request whose
   month has left the window still saves) and redirects to the request's
   month, keeping the `requested_by` filter, which the form passes in its
-  action's query string. No flash: the row itself changes.
+  action's query string along with the month (so the redirect lands on the
+  same URL). A request whose month has left the window lands on the current
+  month, as after editing it. No flash: the row itself changes.
 - Not changed: completed requests still count in the month total and keep
   their place in the list. The Completed checkbox on the Edit page stays.
 
