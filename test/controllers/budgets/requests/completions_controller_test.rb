@@ -56,8 +56,20 @@ class Budgets::Requests::CompletionsControllerTest < ActionDispatch::Integration
     assert budget_requests(:car_registration).reload.completed?
   end
 
+  test "a request from another budget is not found" do
+    sign_in_as users(:admin) # a member of both household and vacation_fund
+
+    post budget_request_completion_url(budgets(:vacation_fund), budget_requests(:holiday_gifts))
+    assert_response :not_found
+    delete budget_request_completion_url(budgets(:vacation_fund), budget_requests(:car_registration))
+    assert_response :not_found
+
+    assert_not budget_requests(:holiday_gifts).reload.completed?
+    assert budget_requests(:car_registration).reload.completed?
+  end
+
   test "an unknown request is not found" do
-    post budget_request_completion_url(@budget, id: 0, request_id: 0)
+    post budget_request_completion_url(@budget, request_id: 0)
     assert_response :not_found
   end
 end

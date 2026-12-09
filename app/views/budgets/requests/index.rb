@@ -166,14 +166,14 @@ class Views::Budgets::Requests::Index < Views::Base
   # A round button that marks the request complete (POST) or not complete
   # (DELETE) and comes back to this month and filter. Works without JavaScript.
   def completion_toggle(request)
-    path = budget_request_completion_path(@budget, request, requested_by: @requester&.id)
+    path = budget_request_completion_path(@budget, request, month: month_param(@month), requested_by: @requester&.id)
     RailsForm(action: path, method: request.completed? ? :delete : :post, class: "-ml-2 shrink-0") do
       if request.completed?
         Button(type: :submit, variant: :ghost, size: :icon, aria_label: "Mark #{request.title} not complete",
-               title: "Mark not complete", aria_pressed: "true", class: "text-success") { Lucide::CircleCheck(class: "size-5") }
+               title: "Mark not complete", class: "text-success") { Lucide::CircleCheck(class: "size-5") }
       else
         Button(type: :submit, variant: :ghost, size: :icon, aria_label: "Mark #{request.title} complete",
-               title: "Mark complete", aria_pressed: "false", class: "text-muted-foreground") { Lucide::Circle(class: "size-5") }
+               title: "Mark complete", class: "text-muted-foreground") { Lucide::Circle(class: "size-5") }
       end
     end
   end
