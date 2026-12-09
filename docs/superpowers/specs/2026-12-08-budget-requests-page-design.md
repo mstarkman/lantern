@@ -192,15 +192,16 @@ end
   because attachments are off.
 - `stylesheet_link_tag "lexxy"` in the head, before the app stylesheet, so
   the app's styles win. The editor's colors are mapped to the theme
-  variables (`--background`, `--border`, `--ring`) so it works in dark mode.
+  variables (`--foreground`, `--muted-foreground`, `--muted`, `--border`, the `--brand` colors and `--ring`, on a transparent canvas) so it works in dark mode. The element carries `class="lexxy-content"`, as Lexxy's own helper adds, because Lexxy's content styles (lists, headings, quotes) are scoped to that class.
 
 ### Rendering descriptions
 
 Lexxy widens Action Text's allow-list at boot (adds `embed`, `video`,
 `audio`, `source`, tables, and the `style` attribute). The requests page only
 shows a plain-text preview (`to_plain_text`), so no description HTML is
-rendered in this work. The editor loads the stored HTML back into itself,
-where Lexxy normalizes it. Whoever first renders description HTML must narrow
+rendered in this work. The Edit page passes the stored HTML to the editor
+in an escaped attribute; Lexxy parses it in an inert `DOMParser` document
+and keeps only the node types it knows, so it is never page HTML. Whoever first renders description HTML must narrow
 the allow-list first (at least drop `embed` and `style`).
 
 ### Tests

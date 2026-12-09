@@ -49,7 +49,7 @@ Follow these exactly; they are things the prototype already ran into.
 - A request id from another budget in the URL: 404 (Task 5 test).
 - `requested_by` set to a user who isn't a member of the budget, or to garbage: shows everyone, not an error (Task 4 test).
 - Posting `budget_request[requested_by_id]` to create or update: ignored (Task 5 test).
-- Posting a month outside the window, or a malformed `month`: 422 with "Month must be between June 2026 and January 2027" (Task 2 model test, Task 5 controller test). Editing a request whose month has since left the window and leaving the month alone still saves (Task 2 test).
+- Posting a month outside the window: 422 with "Month must be between June 2026 and January 2027"; a malformed `month` becomes nil: 422 with "Month can't be blank" (Task 2 model test, Task 5 controller test). Editing a request whose month has since left the window and leaving the month alone still saves (Task 2 test).
 - Around midnight Eastern on the 1st: "this month" follows Eastern time, not UTC (Task 1 test).
 
 ---
@@ -94,7 +94,7 @@ Follow these exactly; they are things the prototype already ran into.
 **Files:**
 - Generate: `bin/rails g ruby_ui:component Breadcrumb` (commit what it creates; `bin/rubocop -a`)
 - Modify: `app/components/page.rb`
-- Test: `test/components/page_test.rb` (create)
+- Test: `test/components/page_test.rb` (modify)
 
 **Interfaces:**
 - Produces: `Components::Page.new(title:, width: :wide, breadcrumbs: nil)`, where `breadcrumbs` is `[[label, href], ..., [current_label]]`. It renders a RubyUI `Breadcrumb` above the `<h1>`; the last item is a `BreadcrumbPage` (`aria-current="page"`).
