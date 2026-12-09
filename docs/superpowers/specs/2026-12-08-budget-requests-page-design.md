@@ -85,7 +85,9 @@ its requests with a clear "you are here" on the requests page.
 
 ```ruby
 resources :budgets, only: :show do
-  resources :requests, only: %i[index new create edit update destroy], module: :budgets
+  resources :requests, only: %i[index new create edit update destroy], module: :budgets do
+    resource :completion, only: %i[create destroy], module: :requests
+  end
 end
 ```
 
@@ -94,6 +96,10 @@ end
   month preselected.
 - `GET /budgets/:budget_id/requests?month=YYYY-MM&requested_by=<user id>`:
   filtered to one member's requests.
+- `POST`/`DELETE /budgets/:budget_id/requests/:request_id/completion`: mark
+  a request complete or not complete from the list
+  (`Budgets::Requests::CompletionsController`; see "Marking complete from the
+  list").
 - `GET /budgets/:id` (`BudgetsController#show`): the budget's page, as today,
   now with a Requests tile (see below). The dashboard tile still links here.
 
@@ -146,8 +152,12 @@ end
 
 - `Components::Page` titled "Requests", `width: :table`, with breadcrumbs.
 - A toolbar row: on the left, ‹ and › icon links (`aria-label` "Previous
-  month: November 2026"/"Next month: …") around the month's name as a
-  `DropdownMenu` trigger ("December 2026 ⌄"). The menu lists the 8 months in
+  month: November 2026"/"Next month: …") around the month as a
+  `DropdownMenu` trigger: an outline button with a calendar icon, the month
+  in semibold and a muted chevron ("📅 December 2026 ⌄"), styled like the
+  requester filter next to it. (The first design showed the month as a large
+  heading with a small chevron; the user found the chevron looked off and
+  chose this from https://claude.ai/artifact/8jRVsdzWCFUqmcAGaQ65t8.) The menu lists the 8 months in
   the window, newest first, the current month marked with a "This month"
   badge; each is a link. At the ends of the window the arrow is shown
   disabled (not a link). Next, a "Requested by: Everyone ⌄" `DropdownMenu`
@@ -166,6 +176,29 @@ end
   requests for December 2026", one line on adding one, with an "Add request"
   button). A filtered month with nothing shows "No requests from Morgan
   Member in January 2027" with a "Show everyone" button.
+
+### Marking complete from the list
+
+Added after the first design was approved, at the user's request ("I should
+be able to mark it complete from the list page"). Approved design
+(screenshots): https://claude.ai/artifact/JXZ3QapcXcQhxzV6QZNy39
+
+- Each row starts with a round icon button: `Lucide::Circle` (muted) when the
+  request is open, `Lucide::CircleCheck` (success colour) when it's complete.
+  Its `aria-label` and `title` say "Mark Holiday gifts complete" / "Mark
+  Holiday gifts not complete", with `aria-pressed`. A completed request's
+  title is also struck through and muted, next to its "Completed" badge.
+- The button is a one-button `RailsForm`: `POST` to the completion to mark it
+  complete, `DELETE` to undo. It works without JavaScript.
+- `Budgets::Requests::CompletionsController` finds the budget through
+  `Current.user.budgets` (non-members get a 404) and the request through
+  `@budget.requests`; any member can mark any request, as with editing. It
+  saves through validations (the month doesn't change, so a request whose
+  month has left the window still saves) and redirects to the request's
+  month, keeping the `requested_by` filter, which the form passes in its
+  action's query string. No flash: the row itself changes.
+- Not changed: completed requests still count in the month total and keep
+  their place in the list. The Completed checkbox on the Edit page stays.
 
 ### New and Edit pages (`Views::Budgets::Requests::New`, `Edit`)
 
