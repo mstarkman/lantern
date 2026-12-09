@@ -180,13 +180,14 @@ Added after Tasks 1–6 shipped as their own PRs; built on top of Task 6.
 **Files:**
 - Modify: `config/routes.rb` (nested `resource :completion, only: %i[create destroy], module: :requests` under `resources :requests`), `app/views/budgets/requests/index.rb` (a `completion_toggle(request)` at the start of each row; struck-through title when completed), `test/system/budget_requests_test.rb`, root `CLAUDE.md` (the completion route).
 - Create: `app/controllers/budgets/requests/completions_controller.rb`, `test/controllers/budgets/requests/completions_controller_test.rb`
+- Modify (tests): `test/controllers/budgets/requests_controller_test.rb` (the toggle on the index)
 
 **Interfaces:**
 - Produces: `budget_request_completion_path(budget, request, requested_by: id_or_nil)`; `Budgets::Requests::CompletionsController#create` sets `completed: true`, `#destroy` sets `completed: false`, both `redirect_to budget_requests_path(budget, month: "YYYY-MM", requested_by:)`.
 
-- [ ] **Step 1:** Controller tests (`travel_to Time.zone.local(2026, 12, 8, 12)`, signed in as `member`): create marks `holiday_gifts` complete and redirects to `budget_requests_path(household, month: "2026-12")`; destroy marks `car_registration` not complete; `requested_by` is carried into the redirect; a budget the user isn't a member of is a 404 for both; a request from another budget is a 404; a request whose month has left the window (move it with `update_column`) can still be marked. Index tests: an open request renders a POST form with a button labelled "Mark Holiday gifts complete"; a completed one renders a DELETE form labelled "Mark Car registration renewal not complete"; with `requested_by` the form action keeps it.
+- [ ] **Step 1:** Controller tests (`travel_to Time.zone.local(2026, 12, 8, 12)`, signed in as `member`): create marks `holiday_gifts` complete and redirects to `budget_requests_path(household, month: "2026-12")`; destroy marks `car_registration` not complete; `requested_by` is carried into the redirect; a budget the user isn't a member of is a 404 for both; a request from another budget is a 404 (sign in as `admin`, a member of both budgets, and use `vacation_fund`'s URL with a household request); an unknown request id is a 404; a request whose month has left the window (move it with `update_column`) can still be marked. Index tests: an open request renders a POST form with a button labelled "Mark Holiday gifts complete"; a completed one renders a DELETE form labelled "Mark Car registration renewal not complete"; neither has `aria-pressed`; the form action carries the month and, when filtered, `requested_by`.
 - [ ] **Step 2:** Run them and see them fail.
 - [ ] **Step 3:** Add the route, the controller and `completion_toggle` (copy from the `design-prototype requests-complete-from-list` stash; read it with `git stash show -p --include-untracked`, never pop or apply it).
-- [ ] **Step 4:** In the system test, mark a request complete from the list and see its "Completed" badge, then undo it.
+- [ ] **Step 4:** In the system test, mark a request complete from the list and see the "Completed" badge in its row, then undo it and see the badge go.
 - [ ] **Step 5:** Update root `CLAUDE.md`; run `bin/rubocop`, `bin/rails test`, `bin/rails test:system`, `bin/brakeman --no-pager`, `bin/bundler-audit`; commit.
 
