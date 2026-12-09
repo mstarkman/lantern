@@ -155,12 +155,25 @@ class Budgets::RequestsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "create with a month outside the window is rejected" do
-    [ "2026-05", "garbage" ].each do |month|
-      post budget_requests_url(@budget), params: { budget_request: { title: "Old", amount: "5", month: } }
+    post budget_requests_url(@budget), params: { budget_request: { title: "Old", amount: "5", month: "2026-05" } }
 
-      assert_response :unprocessable_content
-      assert_select "*", text: /Month must be between June 2026 and January 2027|Month can't be blank/
-    end
+    assert_response :unprocessable_content
+    assert_select "*", text: "Month must be between June 2026 and January 2027"
+  end
+
+  test "create with a malformed month is rejected" do
+    post budget_requests_url(@budget), params: { budget_request: { title: "Old", amount: "5", month: "garbage" } }
+
+    assert_response :unprocessable_content
+    assert_select "*", text: "Month can't be blank"
+  end
+
+  test "update can't move a request outside the window" do
+    patch budget_request_url(@budget, budget_requests(:holiday_gifts)), params: { budget_request: { month: "2027-03" } }
+
+    assert_response :unprocessable_content
+    assert_select "*", text: "Month must be between June 2026 and January 2027"
+    assert_equal Date.new(2026, 12, 1), budget_requests(:holiday_gifts).reload.month
   end
 
   test "edit shows the request with a completed box and a delete dialog" do
