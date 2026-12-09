@@ -22,7 +22,9 @@ class Components::Page < Components::Base
     wide: "max-w-6xl"
   }.freeze
 
-  def initialize(title:, width: :wide)
+  # breadcrumbs: optional [[label, href], ..., [current_label]] shown above the title.
+  def initialize(title:, width: :wide, breadcrumbs: nil)
+    @breadcrumbs = breadcrumbs
     @title = title
     @width = WIDTHS.fetch(width)
     super()
@@ -30,8 +32,26 @@ class Components::Page < Components::Base
 
   def view_template(&)
     div(class: "mx-auto w-full #{@width} space-y-8 px-6 py-10") do
-      h1(class: "text-3xl font-bold tracking-tight") { @title }
+      div(class: "space-y-2") do
+        breadcrumb_trail if @breadcrumbs
+        h1(class: "text-3xl font-bold tracking-tight") { @title }
+      end
       yield if block_given?
+    end
+  end
+
+  private
+
+  def breadcrumb_trail
+    Breadcrumb do
+      BreadcrumbList do
+        @breadcrumbs.each_with_index do |(label, href), i|
+          BreadcrumbSeparator() if i.positive?
+          BreadcrumbItem do
+            href ? BreadcrumbLink(href:) { label } : BreadcrumbPage { label }
+          end
+        end
+      end
     end
   end
 end
