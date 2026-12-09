@@ -4,6 +4,8 @@
 class BudgetsController < SignedInController
   def show
     budget = Current.user.budgets.find(params[:id])
-    render Views::Budgets::Show.new(budget:)
+    month = Date.current.beginning_of_month
+    requests = budget.requests.where(month:)
+    render Views::Budgets::Show.new(budget:, month:, count: requests.count, total_cents: requests.sum(:amount_cents))
   end
 end
