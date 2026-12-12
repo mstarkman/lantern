@@ -40,5 +40,8 @@
 # mise
 !mise.toml
 
+# just (overrides global justfile ignore)
+!justfile
+
 # Share project-level Claude Code skills (overrides global .claude/* ignore)
 !.claude/skills/

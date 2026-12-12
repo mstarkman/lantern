@@ -138,6 +138,7 @@ Default to writing the code yourself with Ruby, Rails, and the gems already in t
 ```sh
 bin/setup                 # install gems, db:prepare, then start bin/dev (--skip-server to skip, --reset to reset the db)
 bin/dev                   # foreman with Procfile.dev: rails server (port 3000), tailwindcss:watch, and Mailpit (SMTP :1025, inbox http://localhost:8025)
+just                      # list the justfile's shortcuts (just d = bin/dev); add new ones as commented recipes
 bin/rails g ruby_ui:component Card Badge   # copy RubyUI components into app/components/ruby_ui
 bin/ci                    # local CI pipeline (config/ci.rb): setup, rubocop, audits, brakeman, tests, seeds; no system tests
 
