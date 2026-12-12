@@ -26,6 +26,19 @@ FileUtils.chdir APP_ROOT do
     abort "libvips is missing. Install it (macOS: `brew install vips`, Debian/Ubuntu: `sudo apt-get install libvips`) and run bin/setup again." unless vips_loads.call
   end
 
+  # The 1Password CLI (op) supplies the production credentials key to the
+  # `just credentials-production-*` recipes (see "Production credentials" in README.md).
+  # Only they need it, so a missing op is a warning, not a failure.
+  puts "\n== Checking 1Password CLI =="
+  op_installed = -> { system("command -v op", out: File::NULL) }
+  unless op_installed.call
+    installed = RUBY_PLATFORM.include?("darwin") && system("command -v brew", out: File::NULL) &&
+      system("brew install 1password-cli")
+    unless installed
+      puts "1Password CLI (op) not installed. Install it to edit production credentials: https://developer.1password.com/docs/cli/get-started/"
+    end
+  end
+
   # puts "\n== Copying sample files =="
   # unless File.exist?("config/database.yml")
   #   FileUtils.cp "config/database.yml.sample", "config/database.yml"

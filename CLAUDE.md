@@ -21,6 +21,7 @@ Every controller requires sign-in (the `Authentication` concern, included in `Ap
 - UI components come from RubyUI (https://www.rubyui.com), built on Phlex (`phlex-rails`). Build every view and UI element from RubyUI components. See `app/components/CLAUDE.md` before adding or changing a component or Phlex view. The `ruby-ui` MCP server in `.mcp.json` documents each component's API.
 - Icons: `phlex-icons`, Lucide pack by default (`Lucide::House(class: "size-4")`; see `app/components/CLAUDE.md`).
 - Images: Active Storage variants use libvips only (`image_processing` + `ruby-vips`, `config.active_storage.variant_processor = :vips`). Don't add `mini_magick`. libvips comes from the `Dockerfile` (production), `.github/workflows/ci.yml` (CI: `ruby-vips` loads libvips at boot, so every job that boots Rails must install it; `scan_js`, `test` and `system-test` do), and `bin/setup` (local: it checks that libvips loads and runs `brew install vips` on macOS if not). `test/config/image_processing_test.rb` fails if any of these is missing.
+- Credentials: production reads only `config/credentials/production.yml.enc` once it exists; its key is in 1Password and Coolify's `RAILS_MASTER_KEY`, never on disk. Development and test use `config/credentials.yml.enc`. Never commit a `.key` file.
 - Tests are always written with Minitest (Rails' default test framework) and fixtures, never RSpec or any other framework. See `test/CLAUDE.md` for test conventions.
 
 ## Workflow: branch → PR → link
@@ -139,6 +140,8 @@ Default to writing the code yourself with Ruby, Rails, and the gems already in t
 bin/setup                 # install gems, db:prepare, then start bin/dev (--skip-server to skip, --reset to reset the db)
 bin/dev                   # foreman with Procfile.dev: rails server (port 3000), tailwindcss:watch, and Mailpit (SMTP :1025, inbox http://localhost:8025)
 just                      # list the justfile's shortcuts (just d = bin/dev); add new ones as commented recipes
+just credentials-production-edit  # edit production credentials (key from 1Password via op)
+just credentials-production-view  # show production credentials
 bin/rails g ruby_ui:component Card Badge   # copy RubyUI components into app/components/ruby_ui
 bin/ci                    # local CI pipeline (config/ci.rb): setup, rubocop, audits, brakeman, tests, seeds; no system tests
 
