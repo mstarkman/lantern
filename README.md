@@ -54,6 +54,8 @@ bin/setup        # installs gems, prepares the databases, and starts the dev ser
 
 The app runs at http://localhost:3000. Once you've run setup, use `bin/dev` to start the app.
 
+If you have [just](https://just.systems) (`brew install just`), the `justfile` has shortcuts: run `just` to list them, and `just dev` (or `just d`) to run `bin/dev`.
+
 ### What `bin/dev` runs
 
 `bin/dev` uses foreman to start the processes in `Procfile.dev`:
