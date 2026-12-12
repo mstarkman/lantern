@@ -26,9 +26,9 @@ FileUtils.chdir APP_ROOT do
     abort "libvips is missing. Install it (macOS: `brew install vips`, Debian/Ubuntu: `sudo apt-get install libvips`) and run bin/setup again." unless vips_loads.call
   end
 
-  # The 1Password CLI (op) supplies the production credentials key to
-  # `just credentials-production-edit` (see "Production credentials" in README.md).
-  # Only that recipe needs it, so a missing op is a warning, not a failure.
+  # The 1Password CLI (op) supplies the production credentials key to the
+  # `just credentials-production-*` recipes (see "Production credentials" in README.md).
+  # Only they need it, so a missing op is a warning, not a failure.
   puts "\n== Checking 1Password CLI =="
   op_installed = -> { system("command -v op", out: File::NULL) }
   unless op_installed.call

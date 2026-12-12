@@ -44,7 +44,7 @@ For development sign-in users and their password, see `db/seeds.rb` (load them w
 - Google Chrome, for system tests.
 - libvips, for Active Storage image variants. `bin/setup` checks for it and runs `brew install vips` on macOS if it's missing. On Linux, install it yourself (`sudo apt-get install libvips`).
 - [Mailpit](https://mailpit.axllent.org), which catches the email the app sends in development. `bin/setup` installs it with Homebrew on macOS if it's missing. Elsewhere, see https://mailpit.axllent.org/docs/install/.
-- The [1Password CLI](https://developer.1password.com/docs/cli/get-started/) (`op`), only for editing production credentials (see "Production credentials"). `bin/setup` installs it with Homebrew on macOS if it's missing.
+- The [1Password CLI](https://developer.1password.com/docs/cli/get-started/) (`op`), only for the production credentials recipes (see "Production credentials"). `bin/setup` installs it with Homebrew on macOS if it's missing.
 
 ## Getting started
 
@@ -100,21 +100,13 @@ SQLite is a file on the server's disk, so production runs as a single container 
 
 ### Production credentials
 
-Production has its own encrypted credentials file, `config/credentials/production.yml.enc`, committed like any other file (the first run of the recipe below creates it). Once it exists, production reads only that file, not `config/credentials.yml.enc` (the two aren't merged), so it has its own `secret_key_base`. Development and test keep using `config/credentials.yml.enc` and `config/master.key`.
+Production uses its own credentials file, `config/credentials/production.yml.enc`. Its key lives in 1Password (`op://unlockfocus-cli-secrets/lantern-production-credentials-key/credential`) and in Coolify as `RAILS_MASTER_KEY`, never on disk.
 
-The production key is never in the repo or on disk. It lives in 1Password, as the `password` field of a Password item named **Lantern production credentials key** in the **Private** vault, and on the server as Coolify's `RAILS_MASTER_KEY`. Some 1Password accounts name their built-in vault **Personal** instead: if yours does, or the item is anywhere else, set `LANTERN_PRODUCTION_KEY_REF` to its secret reference (for example `op://Personal/Lantern production credentials key/password`).
-
-- **Edit them:** `just credentials-production-edit`. It reads the key with the 1Password CLI, which `bin/setup` installs on macOS (then turn on its app integration in 1Password's Developer settings), passes it to `bin/rails credentials:edit --environment production` as `RAILS_MASTER_KEY`, and opens your `$EDITOR`. Commit the changed `production.yml.enc` in a PR.
-- **First time only, before the file exists:** create the key, then run the recipe, which creates the file with a fresh `secret_key_base`:
-
-  ```sh
-  bin/rails runner 'print ActiveSupport::EncryptedFile.generate_key' | pbcopy
-  ```
-
-  Paste it into the new 1Password item's password field, clear the clipboard (`pbcopy </dev/null`), then run `just credentials-production-edit`. Don't run `bin/rails credentials:edit --environment production` without the key set: with no file yet, Rails would generate a different key and save it to `config/credentials/production.key` (git ignores it).
-- **On the server:** set Coolify's `RAILS_MASTER_KEY` to the same value from 1Password, with no spaces or newline around it. Do this only once `production.yml.enc` is on `main`: before that, production would try to decrypt `config/credentials.yml.enc` with this key and fail to boot.
-- **Check it:** in Coolify's terminal for the app container, `bin/rails runner 'p Rails.application.credentials.config.keys'` lists the production credentials' top-level keys (for example `:secret_key_base` and `:resend`) without their values. A wrong key fails the boot and the `/up` health check instead.
-- **Lost or leaked key:** 1Password and Coolify each hold a copy, so losing one is recoverable from the other. To replace the key, print the current contents with `bin/rails credentials:show --environment production` (old key in `RAILS_MASTER_KEY`), delete `production.yml.enc`, create a new key, recreate the file with the recipe, and copy the other secrets back in (not the old `secret_key_base`: keep the new one the recipe generates). If both copies are lost, recreate the file the same way and enter every production secret again. Either way the new file gets a new `secret_key_base`, which signs everyone out and voids open invitation and password-reset links. If the key leaked, also replace every secret in the file at its provider (for example a new Resend API key), because older versions of `production.yml.enc` stay in git history and the leaked key still decrypts them. `credentials:show` prints secrets to your terminal, so clear its scrollback afterwards.
+- `just credentials-production-edit` edits it and `just credentials-production-view` shows it. Commit the changed file in a PR.
+- First time: `bin/rails runner 'print ActiveSupport::EncryptedFile.generate_key' | pbcopy`, save that in the 1Password item's `credential` field, then run the edit recipe to create the file.
+- If `op read` fails (1Password locked or signed out), Rails writes a throwaway `config/credentials/production.key`. Delete it and rerun with 1Password unlocked. On the very first run it also encrypts a new `production.yml.enc` with that key: delete that file too, but never once it's on `main`.
+- Set Coolify's `RAILS_MASTER_KEY` only once the file is on `main`, or production won't boot.
+- If the key leaks, replace it and every secret in the file: old versions in git history stay decryptable.
 
 ### Checklist: getting to production
 
