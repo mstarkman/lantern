@@ -44,6 +44,7 @@ For development sign-in users and their password, see `db/seeds.rb` (load them w
 - Google Chrome, for system tests.
 - libvips, for Active Storage image variants. `bin/setup` checks for it and runs `brew install vips` on macOS if it's missing. On Linux, install it yourself (`sudo apt-get install libvips`).
 - [Mailpit](https://mailpit.axllent.org), which catches the email the app sends in development. `bin/setup` installs it with Homebrew on macOS if it's missing. Elsewhere, see https://mailpit.axllent.org/docs/install/.
+- The [1Password CLI](https://developer.1password.com/docs/cli/get-started/) (`op`), only for editing production credentials (see "Production credentials"). `bin/setup` installs it with Homebrew on macOS if it's missing.
 
 ## Getting started
 
@@ -97,6 +98,24 @@ Production will run on a VPS with [Coolify](https://coolify.io). The repo has a 
 
 SQLite is a file on the server's disk, so production runs as a single container on one server. Don't add replicas or scale it across servers. During a deploy, Coolify briefly runs the old and new containers side by side on the same volume while the new one passes its health check. That's safe, because both run on the same host and SQLite's file locks work across them.
 
+### Production credentials
+
+Production has its own encrypted credentials file, `config/credentials/production.yml.enc`, committed like any other file (the first run of the recipe below creates it). Once it exists, production reads only that file, not `config/credentials.yml.enc` (the two aren't merged), so it has its own `secret_key_base`. Development and test keep using `config/credentials.yml.enc` and `config/master.key`.
+
+The production key is never in the repo or on disk. It lives in 1Password, as the `password` field of a Password item named **Lantern production credentials key** in the **Private** vault, and on the server as Coolify's `RAILS_MASTER_KEY`. Some 1Password accounts name their built-in vault **Personal** instead: if yours does, or the item is anywhere else, set `LANTERN_PRODUCTION_KEY_REF` to its secret reference (for example `op://Personal/Lantern production credentials key/password`).
+
+- **Edit them:** `just credentials-production-edit`. It reads the key with the 1Password CLI, which `bin/setup` installs on macOS (then turn on its app integration in 1Password's Developer settings), passes it to `bin/rails credentials:edit --environment production` as `RAILS_MASTER_KEY`, and opens your `$EDITOR`. Commit the changed `production.yml.enc` in a PR.
+- **First time only, before the file exists:** create the key, then run the recipe, which creates the file with a fresh `secret_key_base`:
+
+  ```sh
+  bin/rails runner 'print ActiveSupport::EncryptedFile.generate_key' | pbcopy
+  ```
+
+  Paste it into the new 1Password item's password field, clear the clipboard (`pbcopy </dev/null`), then run `just credentials-production-edit`. Don't run `bin/rails credentials:edit --environment production` without the key set: with no file yet, Rails would generate a different key and save it to `config/credentials/production.key` (git ignores it).
+- **On the server:** set Coolify's `RAILS_MASTER_KEY` to the same value from 1Password, with no spaces or newline around it. Do this only once `production.yml.enc` is on `main`: before that, production would try to decrypt `config/credentials.yml.enc` with this key and fail to boot.
+- **Check it:** in Coolify's terminal for the app container, `bin/rails runner 'p Rails.application.credentials.config.keys'` lists the production credentials' top-level keys (for example `:secret_key_base` and `:resend`) without their values. A wrong key fails the boot and the `/up` health check instead.
+- **Lost or leaked key:** 1Password and Coolify each hold a copy, so losing one is recoverable from the other. To replace the key, print the current contents with `bin/rails credentials:show --environment production` (old key in `RAILS_MASTER_KEY`), delete `production.yml.enc`, create a new key, recreate the file with the recipe, and copy the other secrets back in (not the old `secret_key_base`: keep the new one the recipe generates). If both copies are lost, recreate the file the same way and enter every production secret again. Either way the new file gets a new `secret_key_base`, which signs everyone out and voids open invitation and password-reset links. If the key leaked, also replace every secret in the file at its provider (for example a new Resend API key), because older versions of `production.yml.enc` stay in git history and the leaked key still decrypts them. `credentials:show` prints secrets to your terminal, so clear its scrollback afterwards.
+
 ### Checklist: getting to production
 
 Work through these in order. Items marked **(Claude)** are code changes; ask Claude Code for each one, and it opens a PR.
@@ -119,6 +138,7 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
 
 **3. Code changes before the first deploy (Claude)**
 
+- [ ] **Production credentials** (you run this part, since Claude can't reach your 1Password). Create the production key in 1Password and run `just credentials-production-edit` once (see "Production credentials"), then merge the PR that adds `config/credentials/production.yml.enc`. It must be on `main` before the first deploy, because Coolify's `RAILS_MASTER_KEY` is this key.
 - [ ] **Outgoing email.** In `config/environments/production.rb`, turn on `smtp_settings` from Rails credentials, and replace the mailer link host `example.com` with the app's domain, over `https`.
 - [ ] **Allowed hosts.** Set `config.hosts` to the app's domain, so requests for other hosts are refused. Also exclude `/up` from that check (the commented `host_authorization` line in the same file). Otherwise Coolify's health check, which calls the container directly, gets a 403 and the deploy fails.
 
@@ -131,14 +151,14 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
   - the app's domain, with `https://` (Coolify gets the Let's Encrypt certificate);
   - health check path `/up`.
 - [ ] Set the app's environment variables, as runtime variables only (not available at build time; the Dockerfile doesn't need them):
-  - `RAILS_MASTER_KEY`: the contents of `config/master.key`, which is never committed;
+  - `RAILS_MASTER_KEY`: the production credentials key from 1Password (see "Production credentials" above), not `config/master.key`. Set it only once `config/credentials/production.yml.enc` is on `main` (step 3);
   - `SOLID_QUEUE_IN_PUMA=1`, so Puma also runs the Solid Queue worker that sends invitation and reset emails.
 
   `RAILS_ENV=production` is already set by the `Dockerfile`, so you don't need to add it. Redeploy after changing a variable, so the running container picks it up.
 - [ ] Before the first deploy, add persistent storage: a **Volume Mount** with destination path `/rails/storage`. It holds the four SQLite databases and any files uploaded with Active Storage. Without it, every deploy starts with an empty database. The container runs as user 1000 (`rails`), and the image's `storage/` folder is owned by that user, so a new Docker volume is too. If the app logs `SQLite3::CantOpenException`, the volume isn't writable by uid 1000: use a Volume Mount, not a bind mount to a host folder owned by root.
 - [ ] At the email provider:
   - verify `markstarkman.com` as a sending domain (mail is sent from `no-reply@markstarkman.com`). Add the SPF and DKIM records it gives you, and a DMARC record of your own. If the domain already has an SPF record, add the provider to it, because a second SPF record breaks SPF for the whole domain;
-  - add its SMTP username and password with `bin/rails credentials:edit`. That changes `config/credentials.yml.enc`, which ships through a PR like any other change.
+  - add its SMTP username and password to the production credentials with `just credentials-production-edit` (see "Production credentials" above). That changes `config/credentials/production.yml.enc`, which ships through a PR like any other change.
 
 **5. First deploy**
 
