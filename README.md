@@ -130,7 +130,7 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
 
 **3. Code changes before the first deploy (Claude)**
 
-- [ ] **Production credentials** (you run this part, since Claude can't reach your 1Password). Create the production key in 1Password and run `just credentials-production-edit` once (see "Production credentials"), then merge the PR that adds `config/credentials/production.yml.enc`. It must be on `main` before the first deploy, because Coolify's `RAILS_MASTER_KEY` is this key.
+- [x] **Production credentials** (you run this part, since Claude can't reach your 1Password). Create the production key in 1Password and run `just credentials-production-edit` once (see "Production credentials"), then merge the PR that adds `config/credentials/production.yml.enc`. It must be on `main` before the first deploy, because Coolify's `RAILS_MASTER_KEY` is this key.
 - [ ] **Outgoing email.** In `config/environments/production.rb`, turn on `smtp_settings` from Rails credentials, and replace the mailer link host `example.com` with the app's domain, over `https`.
 - [ ] **Allowed hosts.** Set `config.hosts` to the app's domain, so requests for other hosts are refused. Also exclude `/up` from that check (the commented `host_authorization` line in the same file). Otherwise Coolify's health check, which calls the container directly, gets a 403 and the deploy fails.
 
