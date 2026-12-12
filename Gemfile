@@ -52,6 +52,10 @@ gem "image_processing", "~> 2.0", ">= 2.0.3"
 # Loaded at boot, so every environment that boots Rails (including each CI job) needs libvips.
 gem "ruby-vips", "~> 2.2"
 
+# Sends production email through Resend's HTTP API as an Action Mailer delivery method (:resend);
+# the API key is set in config/initializers/resend.rb [https://github.com/resend/resend-ruby]
+gem "resend", "~> 1.23"
+
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
