@@ -114,8 +114,8 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
 
 **1. Decide**
 
-- [ ] The app's domain (for example `lantern.markstarkman.com`) and a domain for the Coolify dashboard (for example `coolify.markstarkman.com`). Several steps below need them.
-- [ ] An email provider with SMTP (for example Postmark, Resend or Amazon SES). Invitations and password resets depend on it.
+- [x] The app's domain, `lantern.markstarkman.com`, and a domain for the Coolify dashboard, `coolify.markstarkman.com`. Several steps below need them.
+- [x] An email provider: Resend, through its `resend` gem. Invitations and password resets depend on it.
 - [ ] Somewhere off the server for backups: S3-compatible storage (for example Backblaze B2, Cloudflare R2 or Amazon S3).
 
 **2. Server and Coolify**
@@ -131,7 +131,7 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
 **3. Code changes before the first deploy (Claude)**
 
 - [x] **Production credentials** (you run this part, since Claude can't reach your 1Password). Create the production key in 1Password and run `just credentials-production-edit` once (see "Production credentials"), then merge the PR that adds `config/credentials/production.yml.enc`. It must be on `main` before the first deploy, because Coolify's `RAILS_MASTER_KEY` is this key.
-- [ ] **Outgoing email.** In `config/environments/production.rb`, turn on `smtp_settings` from Rails credentials, and replace the mailer link host `example.com` with the app's domain, over `https`.
+- [x] **Outgoing email.** `config/environments/production.rb` sends through Resend's HTTP API (`delivery_method = :resend`, from the `resend` gem), `config/initializers/resend.rb` reads the API key from the `resend.api_key` credential, and mailer links use `https://lantern.markstarkman.com`.
 - [ ] **Allowed hosts.** Set `config.hosts` to the app's domain, so requests for other hosts are refused. Also exclude `/up` from that check (the commented `host_authorization` line in the same file). Otherwise Coolify's health check, which calls the container directly, gets a 403 and the deploy fails.
 
 **4. Coolify resources**
@@ -149,8 +149,8 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
   `RAILS_ENV=production` is already set by the `Dockerfile`, so you don't need to add it. Redeploy after changing a variable, so the running container picks it up.
 - [ ] Before the first deploy, add persistent storage: a **Volume Mount** with destination path `/rails/storage`. It holds the four SQLite databases and any files uploaded with Active Storage. Without it, every deploy starts with an empty database. The container runs as user 1000 (`rails`), and the image's `storage/` folder is owned by that user, so a new Docker volume is too. If the app logs `SQLite3::CantOpenException`, the volume isn't writable by uid 1000: use a Volume Mount, not a bind mount to a host folder owned by root.
 - [ ] At the email provider:
-  - verify `markstarkman.com` as a sending domain (mail is sent from `no-reply@markstarkman.com`). Add the SPF and DKIM records it gives you, and a DMARC record of your own. If the domain already has an SPF record, add the provider to it, because a second SPF record breaks SPF for the whole domain;
-  - add its SMTP username and password to the production credentials with `just credentials-production-edit` (see "Production credentials" above). That changes `config/credentials/production.yml.enc`, which ships through a PR like any other change.
+  - verify `markstarkman.com` as a sending domain (mail is sent from `no-reply@markstarkman.com`). Add the DNS records Resend shows you (DKIM at `resend._domainkey`, and SPF and MX on its return-path subdomain); some may already be in the zone. Leave the root SPF record (`v=spf1 include:_spf.google.com ~all`) as it is, because Resend's SPF goes on the return-path subdomain, not the root. Keep a DMARC record of your own at `_dmarc`;
+  - the API key is done: a Resend API key is already in the production credentials as `resend.api_key` (a key with **Sending access** for `markstarkman.com` is enough). To replace it, run `just credentials-production-edit` (see "Production credentials" above) and ship the changed `config/credentials/production.yml.enc` in a PR. If the key is missing or wrong, production still boots but every email fails to send. Emails are sent by a background job, so the page still says the invitation or reset was sent: see step 5 for where failures show up.
 
 **5. First deploy**
 
@@ -165,7 +165,7 @@ Work through these in order. Items marked **(Claude)** are code changes; ask Cla
   ```
 
   `getpass` reads the password without echoing it, so it isn't saved in the console's history. It must be at least 12 characters, with an uppercase letter, a lowercase letter, a special character and at least 2 digits. If `IO.console` is `nil` (the terminal has no TTY), create the user with `password: SecureRandom.hex(16) + "aA1!2"` instead, then set your real password through "Forgot password" on the sign-in page.
-- [ ] Once the SMTP credentials PR from step 4 has deployed, sign in, invite another address you own, and confirm the email arrives with a link on the app's domain.
+- [ ] Once Resend has verified the domain (step 4), sign in, invite another address you own, and confirm the email arrives with a link on the app's domain. If it doesn't, look at the app's logs in Coolify for a `Resend::Error` from `ActionMailer::MailDeliveryJob` ("Make sure your API Key is set" means the credential is missing; other messages come from Resend's API, such as an invalid key or an unverified domain), and at the Emails and Logs pages in the Resend dashboard. A failed send isn't retried: it stays in Solid Queue's failed jobs (`solid_queue_failed_executions`).
 - [ ] Back up the volume, because a volume is not a backup. Add the S3 storage from step 1 in Coolify, then open the app's **Backups** page and, under **Storage backups**, add a schedule for the `/rails/storage` volume. For **Frequency**, use a cron expression for a quiet hour, such as `0 4 * * *` (daily at 04:00 server time), and enable **S3** for that storage. Set **Archive behavior** to **Stop containers during archive**. Copying SQLite files while the app writes to them can give a broken copy. The app is down while it stops, archives and boots again (under a minute for a database this size), so expect the health-check and uptime alerts below to fire around that time, or give them a grace period. A local backup alone doesn't survive losing the server. `production.sqlite3` holds the real data; the cache, queue and cable files can be rebuilt.
 - [ ] Prove the backups work by restoring one now, while there's no real data to lose. Run **Back up now** on the schedule and wait until it shows as successful and the app is back up. Then invite a test address, so there is a row the restore should remove. Then restore the backup:
   1. Stop the app in Coolify. Under the app's **Persistent Storage**, note the volume's name.
